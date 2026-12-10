@@ -119,6 +119,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
   const labels = STATUS_LABEL[r.type];
 
   const add = async (status: Status) => {
+    if (status !== 'want' && started > today()) return;
     setBusy(true);
     const s = r.seasons?.find((x) => x.number === season);
     const { seasons: _s, meta: _m, ...item } = r;
@@ -184,6 +185,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
         <span style={{ fontWeight: 600, fontSize: 14 }}>Started on</span>
         <input type="date" className="chip" value={started} max={today()} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />
       </div>
+      {started > today() && <p role="alert" style={{ margin: '4px 0 0', color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>That start date is in the future.</p>}
       <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Adding something from earlier in the year? Set when you started. You'll pick the finish date next.</p>
       <div className="grid2" style={{ marginTop: 16, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         <button className="btn" disabled={busy} onClick={() => add('want')}>{labels.want.split(' ')[0]}</button>

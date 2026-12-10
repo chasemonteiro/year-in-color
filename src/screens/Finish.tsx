@@ -37,9 +37,16 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
   const [note, setNote] = useState(entry?.note ?? '');
   const [saving, setSaving] = useState(false);
   const wasDone = entry.status === 'done';
+  // iPhone's date picker ignores min/max, so check the dates ourselves.
+  const nice = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const dateError =
+    date > today() ? `The finish date (${nice(date)}) is in the future.`
+    : started && started > today() ? `The start date (${nice(started)}) is in the future.`
+    : started && started > date ? `It can't finish (${nice(date)}) before it started (${nice(started)}).`
+    : '';
 
   const save = async () => {
-    if (saving) return;
+    if (saving || dateError) return;
     setSaving(true);
     const xpBefore = totalXP(lib);
     const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
@@ -80,8 +87,9 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Finished on</span>
-          <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { const v = e.target.value; if (!v) return; setDate(v); if (started && v < started) setStarted(v); }} aria-label="Finished on" />
+          <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { const v = e.target.value; if (v) setDate(v); }} aria-label="Finished on" />
         </div>
+        {dateError && <p role="alert" style={{ margin: 0, color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>{dateError}</p>}
         <div className="between">
           <span style={{ fontWeight: 600 }}>Grade</span>
           <Stars value={rating} onChange={setRating} />
@@ -109,7 +117,7 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
           Note
           <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="One line you'll want to remember" />
         </label>
-        <button className="btn solid block" onClick={save} disabled={saving}>{wasDone ? 'Save' : 'Mark finished'}</button>
+        <button className="btn solid block" onClick={save} disabled={saving || !!dateError}>{wasDone ? 'Save' : 'Mark finished'}</button>
       </div>
     </Sheet>
   );

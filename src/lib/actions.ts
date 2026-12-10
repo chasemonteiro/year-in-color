@@ -85,8 +85,9 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
     if (progress > entry.progress && entry.status !== 'done') {
       await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress' });
     }
+    if (finishedOn > today()) throw new Error('the finish date is in the future');
     let startedOn = isDate(details.startedOn) ? details.startedOn : isDate(entry.startedOn) ? entry.startedOn : finishedOn;
-    if (startedOn > finishedOn) startedOn = finishedOn;
+    if (startedOn > finishedOn) throw new Error('the finish date is before the start date');
     await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn });
     const saved = await db.entries.get(entryId);
     if (!saved || saved.status !== 'done' || saved.finishedOn !== finishedOn) throw new Error('The save did not stick');

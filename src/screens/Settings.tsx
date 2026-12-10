@@ -30,6 +30,7 @@ export function Settings({ nav }: { nav: Nav }) {
       if (!item) why = 'Its title and details are missing';
       else if (e.status === 'want') why = 'Saved as "Want" (Shelf → Want)';
       else if (e.status === 'dropped') why = 'Marked as dropped (Shelf → Dropped)';
+      else if (e.status === 'done' && (e.finishedOn ?? '') > new Date().toISOString().slice(0, 10)) why = `Finish date is in the future (${e.finishedOn}). Open it and fix the date.`;
       else if (e.status === 'done' && yearOf(e.finishedOn) !== year) why = `Finished date is ${e.finishedOn || 'missing'}`;
       else if (e.status !== 'done' && e.status !== 'active') why = `Unknown status "${e.status}"`;
       return { e, item, why };

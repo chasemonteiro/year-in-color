@@ -61,7 +61,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
       {entry.status === 'active' && (
         <div className="between" style={{ marginTop: 14 }}>
           <span style={{ fontWeight: 600, fontSize: 14 }}>Started on</span>
-          <input type="date" className="chip" value={entry.startedOn ?? ''} max={today()} onChange={(e) => e.target.value && db.entries.update(entry.id!, { startedOn: e.target.value })} aria-label="Started on" />
+          <input type="date" className="chip" value={entry.startedOn ?? ''} max={today()} onChange={(e) => { const v = e.target.value; if (!v) return; if (v > today()) { toast('The start date is in the future'); return; } db.entries.update(entry.id!, { startedOn: v }); }} aria-label="Started on" />
         </div>
       )}
 
