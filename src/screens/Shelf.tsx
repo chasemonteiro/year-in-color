@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { join, yearOf, type Library } from '../lib/stats';
+import { fmtFinish } from '../db';
 import { Cover } from '../components/ui';
 import { MEDIA_TYPES, TYPE_META, type MediaType, type Status } from '../types';
 import type { Nav } from '../App';
@@ -58,7 +59,7 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
               <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.item.title}</span>
               <span className="muted" style={{ fontSize: 11 }}>
                 {e.rating ? `★ ${e.rating} · ` : ''}
-                {e.finishedOn ? new Date(e.finishedOn + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : e.item.creator ?? ''}
+                {e.finishedOn ? fmtFinish(e.finishedOn, e.finishPrecision) : e.item.creator ?? ''}
               </span>
             </button>
           ))}

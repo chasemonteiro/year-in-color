@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { deleteEntry, logProgress, setProgress, setStatus } from '../lib/actions';
-import { db, today } from '../db';
+import { db, fmtFinish, today } from '../db';
 import { isAudio, type Library } from '../lib/stats';
 import { Cover, Sheet, Stars, toast } from '../components/ui';
 import { TYPE_META } from '../types';
@@ -52,7 +52,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
 
       {entry.status === 'done' && (
         <div className="stack" style={{ marginTop: 14, fontSize: 14 }}>
-          <span>Finished {entry.finishedOn}{entry.startedOn ? ` · started ${entry.startedOn}` : ''}{entry.isRepeat ? ' · repeat' : ''}</span>
+          <span>Finished {entry.finishPrecision === 'month' ? `in ${fmtFinish(entry.finishedOn, 'month')}` : fmtFinish(entry.finishedOn) + ' ' + entry.finishedOn?.slice(0, 4)}{entry.startedOn ? ` · started ${fmtFinish(entry.startedOn)} ${entry.startedOn.slice(0, 4)}` : entry.startUnknown ? ' · start date unknown' : ''}{entry.isRepeat ? ' · repeat' : ''}</span>
           {entry.note && <span className="serif italic" style={{ fontSize: 18 }}>"{entry.note}"</span>}
           {entry.tags.length > 0 && <div className="chips">{entry.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
         </div>

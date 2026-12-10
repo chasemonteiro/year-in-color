@@ -31,6 +31,10 @@ export interface Entry {
   favorite?: boolean;
   progress: number; // pages / episodes / percent / hours
   isRepeat?: boolean;
+  /** 'month' when only the finish month is known; finishedOn is then the 1st of that month. */
+  finishPrecision?: 'day' | 'month';
+  /** Start date not remembered: startedOn is left empty. */
+  startUnknown?: boolean;
   createdAt: string;
 }
 
@@ -41,6 +45,8 @@ export interface ProgressEvent {
   date: string; // YYYY-MM-DD
   amount: number;
   kind: 'progress' | 'finish';
+  /** Dated only to the month: shown as a month marker, ignored for streaks and day-based stats. */
+  approx?: boolean;
 }
 
 export type GoalMetric = 'count' | 'pages' | 'hours' | 'episodes' | 'months';

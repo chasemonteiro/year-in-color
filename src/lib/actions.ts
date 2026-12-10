@@ -1,4 +1,4 @@
-import { db, isDate, today } from '../db';
+import { db, isDate, monthOf, thisMonth, today } from '../db';
 import type { Entry, Item, Status } from '../types';
 
 export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, status: Status, extra: Partial<Entry> = {}) {
@@ -24,7 +24,7 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
       finishedOn: status === 'done' ? today() : undefined,
       ...extra,
     };
-    if (!entry.startedOn && (status === 'active' || status === 'done')) entry.startedOn = today();
+    if (!entry.startedOn && !entry.startUnknown && (status === 'active' || status === 'done')) entry.startedOn = today();
     const entryId = (await db.entries.add(entry)) as number;
     if (status === 'done') {
       await db.events.add({ entryId, itemType: item.type, date: entry.finishedOn!, amount: 1, kind: 'finish' });
@@ -77,18 +77,24 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
   const item = await db.items.get(entry.itemId);
   if (!item) return;
   // Never save a blank or broken date: it would hide the item everywhere.
-  const finishedOn = isDate(details.finishedOn) ? details.finishedOn : isDate(entry.finishedOn) ? entry.finishedOn : today();
+  const rawFinish = isDate(details.finishedOn) ? details.finishedOn : isDate(entry.finishedOn) ? entry.finishedOn : today();
+  const finishedOn = (details.finishPrecision ?? entry.finishPrecision) === 'month' ? `${monthOf(rawFinish)}-01` : rawFinish;
   await db.transaction('rw', db.entries, db.events, async () => {
     const total = entry.platform && /audio/i.test(entry.platform) ? 100 : item.length;
     const progress = total && entry.progress < total && item.type !== 'game' && item.type !== 'movie' ? total : entry.progress;
+    const precision = details.finishPrecision ?? entry.finishPrecision ?? 'day';
+    const monthOnly = precision === 'month';
+    if (monthOnly ? monthOf(finishedOn) > thisMonth() : finishedOn > today()) throw new Error('the finish date is in the future');
+    const startUnknown = details.startUnknown ?? entry.startUnknown ?? false;
+    const startedOn = startUnknown ? undefined : isDate(details.startedOn) ? details.startedOn : isDate(entry.startedOn) ? entry.startedOn : finishedOn;
+    if (startedOn && (monthOnly ? monthOf(startedOn) > monthOf(finishedOn) : startedOn > finishedOn)) throw new Error('the finish date is before the start date');
+    // The last day this item could have been worked on.
+    const windowEnd = monthOnly ? `${monthOf(finishedOn)}-31` : finishedOn;
     // Count the pages / episodes you didn't log along the way, so goals and XP add up.
     if (progress > entry.progress && entry.status !== 'done') {
-      await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress' });
+      await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress', approx: monthOnly || undefined });
     }
-    if (finishedOn > today()) throw new Error('the finish date is in the future');
-    let startedOn = isDate(details.startedOn) ? details.startedOn : isDate(entry.startedOn) ? entry.startedOn : finishedOn;
-    if (startedOn > finishedOn) throw new Error('the finish date is before the start date');
-    await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn });
+    await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn, startUnknown, finishPrecision: precision });
     const saved = await db.entries.get(entryId);
     if (!saved || saved.status !== 'done' || saved.finishedOn !== finishedOn) throw new Error('The save did not stick');
     await db.events.where('entryId').equals(entryId).and((e) => e.kind === 'finish').delete();
@@ -96,9 +102,9 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
     await db.events
       .where('entryId')
       .equals(entryId)
-      .and((e) => e.kind === 'progress' && (e.date < startedOn || e.date > finishedOn))
-      .modify({ date: finishedOn });
-    await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: 1, kind: 'finish' });
+      .and((e) => e.kind === 'progress' && ((!!startedOn && e.date < startedOn) || e.date > windowEnd || (!!e.approx && !monthOnly)))
+      .modify({ date: finishedOn, approx: monthOnly || undefined });
+    await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: 1, kind: 'finish', approx: monthOnly || undefined });
   });
 }
 

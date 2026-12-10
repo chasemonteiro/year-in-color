@@ -67,3 +67,13 @@ export async function repairDates(): Promise<number> {
   });
   return fixed;
 }
+
+export const monthOf = (d: string) => d.slice(0, 7);
+export const thisMonth = () => today().slice(0, 7);
+export function fmtFinish(d?: string, precision?: 'day' | 'month') {
+  if (!d) return '';
+  const dt = new Date(d + 'T12:00:00');
+  return precision === 'month'
+    ? dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+    : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}

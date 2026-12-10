@@ -60,7 +60,7 @@ export function levelInfo(xp: number) {
 /* ---------------- Days, streaks, the year poster ---------------- */
 
 export function activeDays(lib: Library): Set<string> {
-  return new Set(lib.events.filter((e) => e.amount > 0).map((e) => e.date));
+  return new Set(lib.events.filter((e) => e.amount > 0 && !e.approx).map((e) => e.date));
 }
 
 export function streak(lib: Library, now = new Date()) {
@@ -90,7 +90,7 @@ export function streak(lib: Library, now = new Date()) {
 export function dayColors(lib: Library, year: number): Map<string, MediaType> {
   const weights = new Map<string, Record<MediaType, number>>();
   for (const e of lib.events) {
-    if (yearOf(e.date) !== year || e.amount <= 0) continue;
+    if (yearOf(e.date) !== year || e.amount <= 0 || e.approx) continue;
     const w = weights.get(e.date) ?? { book: 0, tv: 0, movie: 0, game: 0 };
     w[e.itemType] += e.kind === 'finish' ? 50 : eventXP(e, false) || 10;
     weights.set(e.date, w);
@@ -100,6 +100,13 @@ export function dayColors(lib: Library, year: number): Map<string, MediaType> {
     const top = MEDIA_TYPES.reduce((a, b) => (w[b] > w[a] ? b : a));
     out.set(date, top);
   }
+  return out;
+}
+
+/** Things finished with only a month known, per month (0-11), for markers on the poster. */
+export function monthMarkers(lib: Library, year: number): MediaType[][] {
+  const out: MediaType[][] = Array.from({ length: 12 }, () => []);
+  for (const e of lib.events) if (e.approx && e.kind === 'finish' && yearOf(e.date) === year) out[Number(e.date.slice(5, 7)) - 1].push(e.itemType);
   return out;
 }
 
@@ -177,7 +184,7 @@ export function badges(lib: Library): Badge[] {
   const st = streak(lib);
   const byDay = (t: MediaType, kind: 'progress' | 'finish') => {
     const m = new Map<string, number>();
-    for (const e of lib.events) if (e.itemType === t && e.kind === kind) m.set(e.date, (m.get(e.date) ?? 0) + e.amount);
+    for (const e of lib.events) if (e.itemType === t && e.kind === kind && !e.approx) m.set(e.date, (m.get(e.date) ?? 0) + e.amount);
     return Math.max(0, ...m.values());
   };
   const monthsAllFour = (() => {
@@ -252,7 +259,7 @@ export interface InsightCard {
 }
 
 const avgDays = (es: Joined[]) => {
-  const ds = es.filter((e) => e.startedOn && e.finishedOn).map((e) => (new Date(e.finishedOn!).getTime() - new Date(e.startedOn!).getTime()) / 86400000);
+  const ds = es.filter((e) => e.startedOn && e.finishedOn && !e.startUnknown && e.finishPrecision !== 'month').map((e) => (new Date(e.finishedOn!).getTime() - new Date(e.startedOn!).getTime()) / 86400000);
   return ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : undefined;
 };
 const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -268,7 +275,7 @@ export function insightCards(lib: Library, year: number): InsightCard[] {
   } else if (bDays) {
     cards.push({ big: `${Math.round(bDays)}d`, text: 'is how long a book usually takes you, start to finish.', color: '#F0A202' });
   }
-  const loved = done.filter((e) => (e.rating ?? 0) >= 4.5);
+  const loved = done.filter((e) => (e.rating ?? 0) >= 4.5 && e.finishPrecision !== 'month');
   if (loved.length >= 3) {
     const [d, n] = top(tally(loved.map((e) => new Date(e.finishedOn! + 'T12:00:00').getDay())))!;
     cards.push({ big: DAYS[d].slice(0, 3), text: `is when you finish your favorites. ${n} of ${loved.length} top-rated things this year.`, color: '#FFFFFF' });

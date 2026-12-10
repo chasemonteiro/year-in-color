@@ -109,6 +109,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
   const [season, setSeason] = useState<number | undefined>();
   const [platform, setPlatform] = useState<string>('');
   const [started, setStarted] = useState(today());
+  const [startUnknown, setStartUnknown] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (result.source === 'tmdb') enrichScreen(result).then((x) => {
@@ -119,7 +120,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
   const labels = STATUS_LABEL[r.type];
 
   const add = async (status: Status) => {
-    if (status !== 'want' && started > today()) return;
+    if (status !== 'want' && !startUnknown && started > today()) return;
     setBusy(true);
     const s = r.seasons?.find((x) => x.number === season);
     const { seasons: _s, meta: _m, ...item } = r;
@@ -128,7 +129,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
       ({ entryId } = await addItemWithEntry(
         { ...item, season: s?.number ?? item.season, length: s ? s.episodes : item.length },
         status === 'done' ? 'active' : status,
-        { platform: platform || undefined, ...(status === 'want' ? {} : { startedOn: started || today() }) },
+        { platform: platform || undefined, ...(status === 'want' ? {} : startUnknown ? { startUnknown: true, startedOn: undefined } : { startedOn: started || today() }) },
       ));
       if (!(await db.entries.get(entryId))) throw new Error('The save did not stick');
       diag(`added entry ${entryId} "${item.title}" as ${status}`);
@@ -183,10 +184,13 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
       )}
       <div className="between" style={{ marginTop: 16 }}>
         <span style={{ fontWeight: 600, fontSize: 14 }}>Started on</span>
-        <input type="date" className="chip" value={started} max={today()} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />
+        <div className="row">
+          {!startUnknown && <input type="date" className="chip" value={started} max={today()} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />}
+          <button type="button" className={`chip ${startUnknown ? 'on' : ''}`} aria-pressed={startUnknown} onClick={() => setStartUnknown(!startUnknown)}>Don't remember</button>
+        </div>
       </div>
-      {started > today() && <p role="alert" style={{ margin: '4px 0 0', color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>That start date is in the future.</p>}
-      <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Adding something from earlier in the year? Set when you started. You'll pick the finish date next.</p>
+      {!startUnknown && started > today() && <p role="alert" style={{ margin: '4px 0 0', color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>That start date is in the future.</p>}
+      <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Adding something from earlier? Set when you started, or tap Don't remember. You'll pick the finish date (or just the month) next.</p>
       <div className="grid2" style={{ marginTop: 16, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         <button className="btn" disabled={busy} onClick={() => add('want')}>{labels.want.split(' ')[0]}</button>
         <button className="btn solid" disabled={busy} onClick={() => add('active')}>{labels.active}</button>

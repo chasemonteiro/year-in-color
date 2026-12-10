@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSetting } from '../db';
 import { logProgress } from '../lib/actions';
-import { dayColors, finishedIn, isAudio, join, levelInfo, streak, totalXP, xpPerUnitLabel, type Library } from '../lib/stats';
+import { dayColors, monthMarkers, finishedIn, isAudio, join, levelInfo, streak, totalXP, xpPerUnitLabel, type Library } from '../lib/stats';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
 import { TYPE_META } from '../types';
@@ -15,6 +15,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
     .filter((e) => e.status === 'active')
     .sort((a, b) => (b.startedOn ?? '').localeCompare(a.startedOn ?? ''));
   const finished = finishedIn(lib, year).length;
+  const markers = monthMarkers(lib, year);
   const [backupDue, setBackupDue] = useState(false);
   useEffect(() => {
     getSetting('lastBackup').then((v) => setBackupDue(lib.entries.length >= 5 && (!v || Date.now() - new Date(v).getTime() > 14 * 86400000)));
@@ -58,10 +59,10 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
       </h1>
 
       <div style={{ marginTop: 14 }}>
-        <YearPoster year={year} colors={dayColors(lib, year)} />
+        <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} />
       </div>
       <div style={{ marginTop: 10 }}>
-        <Legend right={`${finished} finished`} />
+        <Legend right={`${finished} finished`} monthNote={markers.some((m) => m.length > 0)} />
       </div>
 
       {backupDue && (

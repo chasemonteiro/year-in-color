@@ -35,11 +35,11 @@ export async function importJSON(file: File) {
 
 export async function exportCSV() {
   const items = new Map((await db.items.toArray()).map((i) => [i.id, i]));
-  const rows = [['type', 'title', 'creator', 'year', 'season', 'status', 'started', 'finished', 'rating', 'favorite', 'platform', 'genres', 'tags', 'note']];
+  const rows = [['type', 'title', 'creator', 'year', 'season', 'status', 'started', 'finished', 'rating', 'favorite', 'platform', 'genres', 'tags', 'note', 'finish precision']];
   for (const e of await db.entries.toArray()) {
     const i = items.get(e.itemId);
     if (!i) continue;
-    rows.push([i.type, i.title, i.creator ?? '', String(i.year ?? ''), String(i.season ?? ''), e.status, e.startedOn ?? '', e.finishedOn ?? '', String(e.rating ?? ''), e.favorite ? 'yes' : '', e.platform ?? '', i.genres.join('; '), e.tags.join('; '), e.note ?? '']);
+    rows.push([i.type, i.title, i.creator ?? '', String(i.year ?? ''), String(i.season ?? ''), e.status, e.startedOn ?? '', e.finishedOn ?? '', String(e.rating ?? ''), e.favorite ? 'yes' : '', e.platform ?? '', i.genres.join('; '), e.tags.join('; '), e.note ?? '', e.finishPrecision ?? 'day']);
   }
   const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
   await saveFile(new Blob([csv], { type: 'text/csv' }), `media-tracker-${today()}.csv`);

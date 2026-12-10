@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { db, today } from '../db';
+import { db, monthOf, thisMonth, today } from '../db';
 import { finishEntry } from '../lib/actions';
 import { GENRES } from '../lib/genres';
 import { badges, levelInfo, totalXP, type Library } from '../lib/stats';
@@ -30,6 +30,8 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
   const [rating, setRating] = useState<number | undefined>(entry?.rating);
   const [date, setDate] = useState(entry?.finishedOn ?? today());
   const [started, setStarted] = useState(entry?.startedOn ?? '');
+  const [startUnknown, setStartUnknown] = useState(!!entry.startUnknown);
+  const [monthOnly, setMonthOnly] = useState(entry.finishPrecision === 'month');
   const [genres, setGenres] = useState<string[]>(item?.genres ?? []);
   const [tags, setTags] = useState<string[]>(entry?.tags ?? []);
   const [platform, setPlatform] = useState(entry?.platform ?? '');
@@ -39,21 +41,30 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
   const wasDone = entry.status === 'done';
   // iPhone's date picker ignores min/max, so check the dates ourselves.
   const nice = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const dateError =
-    date > today() ? `The finish date (${nice(date)}) is in the future.`
-    : started && started > today() ? `The start date (${nice(started)}) is in the future.`
-    : started && started > date ? `It can't finish (${nice(date)}) before it started (${nice(started)}).`
-    : '';
+  const niceMonth = (d: string) => new Date(d.slice(0, 7) + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const start = startUnknown ? '' : started;
+  const dateError = monthOnly
+    ? monthOf(date) > thisMonth() ? `${niceMonth(date)} is in the future.`
+      : start && start > today() ? `The start date (${nice(start)}) is in the future.`
+      : start && monthOf(start) > monthOf(date) ? `It can't finish in ${niceMonth(date)} before it started (${nice(start)}).`
+      : ''
+    : date > today() ? `The finish date (${nice(date)}) is in the future.`
+      : start && start > today() ? `The start date (${nice(start)}) is in the future.`
+      : start && start > date ? `It can't finish (${nice(date)}) before it started (${nice(start)}).`
+      : '';
+  const nowYear = new Date().getFullYear();
+  const years = Array.from({ length: 10 }, (_, i) => nowYear - i);
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   const save = async () => {
     if (saving || dateError) return;
     setSaving(true);
     const xpBefore = totalXP(lib);
     const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
-    diag(`finish save entry ${entryId} start=${started} end=${date} genres=${genres.join('|')}`);
+    diag(`finish save entry ${entryId} start=${startUnknown ? '?' : started} end=${date}${monthOnly ? '(month)' : ''} genres=${genres.join('|')}`);
     try {
       await db.items.update(item.id!, { genres });
-      await finishEntry(entryId, { rating, finishedOn: date, startedOn: started || undefined, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
+      await finishEntry(entryId, { rating, finishedOn: monthOnly ? `${monthOf(date)}-01` : date, finishPrecision: monthOnly ? 'month' : 'day', startUnknown, startedOn: startUnknown ? undefined : started || undefined, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
     } catch (err) {
       setSaving(false);
       diag(`finish save FAILED ${(err as Error).message}`);
@@ -81,13 +92,38 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
         </div>
       </div>
       <div className="stack" style={{ gap: 16, marginTop: 16 }}>
-        <div className="between" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
-          <span style={{ fontWeight: 600 }}>Started on</span>
-          <input type="date" className="chip" value={started} max={date} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />
+        <div className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 14, gap: 8 }}>
+          <div className="between">
+            <span style={{ fontWeight: 600 }}>Started on</span>
+            {!startUnknown && <input type="date" className="chip" value={started} max={date} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />}
+          </div>
+          <button type="button" className={`chip ${startUnknown ? 'on' : ''}`} style={{ alignSelf: 'flex-end' }} aria-pressed={startUnknown} onClick={() => setStartUnknown(!startUnknown)}>
+            Don't remember
+          </button>
         </div>
-        <div className="between">
-          <span style={{ fontWeight: 600 }}>Finished on</span>
-          <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { const v = e.target.value; if (v) setDate(v); }} aria-label="Finished on" />
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="between">
+            <span style={{ fontWeight: 600 }}>Finished</span>
+            <div className="chips">
+              <button type="button" className={`chip ${!monthOnly ? 'on' : ''}`} aria-pressed={!monthOnly} onClick={() => setMonthOnly(false)}>Exact day</button>
+              <button type="button" className={`chip ${monthOnly ? 'on' : ''}`} aria-pressed={monthOnly} onClick={() => { setMonthOnly(true); setDate(`${monthOf(date)}-01`); }}>Just the month</button>
+            </div>
+          </div>
+          {monthOnly ? (
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <select className="chip" aria-label="Finished month" value={Number(date.slice(5, 7)) - 1} onChange={(e) => setDate(`${date.slice(0, 4)}-${String(Number(e.target.value) + 1).padStart(2, '0')}-01`)}>
+                {MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
+              </select>
+              <select className="chip" aria-label="Finished year" value={Number(date.slice(0, 4))} onChange={(e) => setDate(`${e.target.value}-${date.slice(5, 7)}-01`)}>
+                {years.map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </div>
+          ) : (
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { const v = e.target.value; if (v) setDate(v); }} aria-label="Finished on" />
+            </div>
+          )}
+          {monthOnly && <span className="muted" style={{ fontSize: 12 }}>Shows as a dot on that month's row of your poster. Counts for goals and stats, not streaks.</span>}
         </div>
         {dateError && <p role="alert" style={{ margin: 0, color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>{dateError}</p>}
         <div className="between">
@@ -141,8 +177,9 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
   const newBadge = all.find((b) => b.progress >= 1 && !info.badgesBefore.has(b.id));
   const nextBadge = all.filter((b) => b.progress < 1).sort((a, b) => b.progress - a.progress)[0];
   const color = TYPE_META[item.type].color;
-  const stub = (d?: string) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: '2-digit' }).toUpperCase() : '');
-  const days = entry.startedOn && entry.finishedOn ? Math.max(1, Math.round((new Date(entry.finishedOn).getTime() - new Date(entry.startedOn).getTime()) / 86400000) + 1) : undefined;
+  const monthOnly = entry.finishPrecision === 'month';
+  const stub = (d?: string) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', monthOnly ? { month: 'short', year: 'numeric' } : { month: 'short', day: '2-digit' }).toUpperCase() : '');
+  const days = entry.startedOn && entry.finishedOn && !monthOnly && !entry.startUnknown ? Math.max(1, Math.round((new Date(entry.finishedOn).getTime() - new Date(entry.startedOn).getTime()) / 86400000) + 1) : undefined;
   const sub = [
     item.season ? `SEASON ${item.season}` : item.year,
     item.type === 'tv' && item.length ? `${item.length} EPS` : item.type === 'book' && item.length ? `${item.length} PP` : item.type === 'movie' && item.length ? `${item.length} MIN` : item.type === 'game' ? `${entry.progress} H` : '',
@@ -192,8 +229,8 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
         </div>
         <div className="grid2">
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)', gap: 6 }}>
-            <span style={{ fontSize: 11, color: '#C9C1AE' }}>{entry.finishedOn === today() ? "Today's square" : `Square for ${stub(entry.finishedOn)}`}</span>
-            <div className="row"><span style={{ width: 22, height: 22, borderRadius: 4, background: color, animation: 'pop .5s .6s both' }} /><span style={{ fontWeight: 600, fontSize: 14 }}>Colored in</span></div>
+            <span style={{ fontSize: 11, color: '#C9C1AE' }}>{monthOnly ? `Dot on ${new Date(entry.finishedOn + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' })}'s row` : entry.finishedOn === today() ? "Today's square" : `Square for ${stub(entry.finishedOn)}`}</span>
+            <div className="row"><span style={{ width: 22, height: 22, borderRadius: 4, background: color, animation: 'pop .5s .6s both' }} /><span style={{ fontWeight: 600, fontSize: 14 }}>{monthOnly ? 'Added' : 'Colored in'}</span></div>
           </div>
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: newBadge ? 'var(--lime)' : 'var(--dark2)', color: newBadge ? 'var(--ink)' : undefined, gap: 6 }}>
             <span style={{ fontSize: 11, opacity: 0.75 }}>{newBadge ? 'Badge unlocked!' : 'Next badge'}</span>
