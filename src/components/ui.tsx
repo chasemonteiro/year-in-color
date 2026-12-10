@@ -116,12 +116,18 @@ export function Toaster() {
 
 export function TagInput({ values, onChange, suggestions = [], placeholder }: { values: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder: string }) {
   const [text, setText] = useState('');
+  /** Use the list's spelling when the typed word matches one ("fantasy" -> "Fantasy"). */
+  const canonical = (t: string) => suggestions.find((s) => s.toLowerCase() === t.toLowerCase()) ?? t;
   const add = (t: string) => {
-    const v = t.trim();
-    if (v && !values.includes(v)) onChange([...values, v]);
+    const v = canonical(t.trim());
+    if (v && !values.some((x) => x.toLowerCase() === v.toLowerCase())) onChange([...values, v]);
     setText('');
   };
-  const extra = suggestions.filter((s) => !values.includes(s) && (!text || s.toLowerCase().includes(text.toLowerCase()))).slice(0, 8);
+  const q = text.trim().toLowerCase();
+  const extra = suggestions.filter((s) => !values.includes(s) && (!q || s.toLowerCase().includes(q))).slice(0, 10);
+  // Keep the keyboard's focus in the text box when a suggestion is tapped,
+  // so the half-typed word isn't saved before the tap lands.
+  const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
   return (
     <div className="stack">
       <div className="chips">
@@ -132,9 +138,11 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
         ))}
         <input
           className="chip"
-          style={{ width: 120, outline: 'none' }}
+          style={{ width: 130, outline: 'none' }}
           value={text}
           placeholder={placeholder}
+          enterKeyHint="done"
+          autoCapitalize="words"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ',') {
@@ -142,13 +150,13 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
               add(text);
             }
           }}
-          onBlur={() => text && add(text)}
+          onBlur={() => text.trim() && add(text)}
         />
       </div>
       {extra.length > 0 && (
         <div className="chips scroll">
           {extra.map((s) => (
-            <button key={s} type="button" className="chip" style={{ borderStyle: 'dashed' }} onClick={() => add(s)}>
+            <button key={s} type="button" className="chip" style={{ borderStyle: 'dashed' }} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => add(s)}>
               + {s}
             </button>
           ))}
