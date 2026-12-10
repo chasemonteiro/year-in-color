@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { deleteEntry, logProgress, setProgress, setStatus } from '../lib/actions';
+import { db, today } from '../db';
 import { isAudio, type Library } from '../lib/stats';
 import { Cover, Sheet, Stars, toast } from '../components/ui';
 import { TYPE_META } from '../types';
@@ -56,6 +57,13 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
         </div>
       )}
 
+      {entry.status === 'active' && (
+        <div className="between" style={{ marginTop: 14 }}>
+          <span style={{ fontWeight: 600, fontSize: 14 }}>Started on</span>
+          <input type="date" className="chip" value={entry.startedOn ?? ''} max={today()} onChange={(e) => e.target.value && db.entries.update(entry.id!, { startedOn: e.target.value })} aria-label="Started on" />
+        </div>
+      )}
+
       {(entry.status === 'active' || entry.status === 'want') && item.type !== 'movie' && (
         <div className="card stack" style={{ marginTop: 16, gap: 12 }}>
           <div className="between">
@@ -81,7 +89,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
 
       <div className="stack" style={{ marginTop: 16 }}>
         {entry.status !== 'done' && <button className="btn solid block" onClick={() => nav.finish(entry.id!)}>Finish it</button>}
-        {entry.status === 'done' && <button className="btn block" onClick={() => nav.finish(entry.id!)}>Edit grade, tags and note</button>}
+        {entry.status === 'done' && <button className="btn block" onClick={() => nav.finish(entry.id!)}>Edit dates, grade, tags and note</button>}
         <div className="row">
           {entry.status === 'want' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'active').then(nav.close)}>Start now</button>}
           {entry.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'dropped').then(nav.close)}>Drop it</button>}

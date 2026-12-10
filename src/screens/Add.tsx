@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { addItemWithEntry } from '../lib/actions';
+import { today } from '../db';
 import { GENRES } from '../lib/genres';
 import { enrichScreen, searchAll, type SearchResult } from '../lib/search';
 import { Cover, Icon, Sheet, TagInput, toast } from '../components/ui';
@@ -107,6 +108,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
   const [r, setR] = useState(result);
   const [season, setSeason] = useState<number | undefined>();
   const [platform, setPlatform] = useState<string>('');
+  const [started, setStarted] = useState(today());
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (result.source === 'tmdb') enrichScreen(result).then((x) => {
@@ -123,7 +125,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
     const { entryId } = await addItemWithEntry(
       { ...item, season: s?.number ?? item.season, length: s ? s.episodes : item.length },
       status === 'done' ? 'active' : status,
-      { platform: platform || undefined },
+      { platform: platform || undefined, ...(status === 'want' ? {} : { startedOn: started || today() }) },
     );
     onClose();
     if (status === 'done') nav.finish(entryId);
@@ -168,7 +170,12 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
           </div>
         </label>
       )}
-      <div className="grid2" style={{ marginTop: 20, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+      <div className="between" style={{ marginTop: 16 }}>
+        <span style={{ fontWeight: 600, fontSize: 14 }}>Started on</span>
+        <input type="date" className="chip" value={started} max={today()} onChange={(e) => setStarted(e.target.value)} aria-label="Started on" />
+      </div>
+      <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Adding something from earlier in the year? Set when you started. You'll pick the finish date next.</p>
+      <div className="grid2" style={{ marginTop: 16, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         <button className="btn" disabled={busy} onClick={() => add('want')}>{labels.want.split(' ')[0]}</button>
         <button className="btn solid" disabled={busy} onClick={() => add('active')}>{labels.active}</button>
         <button className="btn" disabled={busy} onClick={() => add('done')}>{labels.done}</button>

@@ -82,8 +82,16 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
     if (progress > entry.progress && entry.status !== 'done') {
       await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress' });
     }
-    await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn: entry.startedOn ?? finishedOn });
+    let startedOn = details.startedOn ?? entry.startedOn ?? finishedOn;
+    if (startedOn > finishedOn) startedOn = finishedOn;
+    await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn });
     await db.events.where('entryId').equals(entryId).and((e) => e.kind === 'finish').delete();
+    // Back-filled or re-dated: progress logged outside the start..finish window moves to the finish date.
+    await db.events
+      .where('entryId')
+      .equals(entryId)
+      .and((e) => e.kind === 'progress' && (e.date < startedOn || e.date > finishedOn))
+      .modify({ date: finishedOn });
     await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: 1, kind: 'finish' });
   });
 }

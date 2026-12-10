@@ -21,6 +21,7 @@ export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Libra
   const allTags = [...new Set(lib.entries.flatMap((e) => e.tags))];
   const [rating, setRating] = useState<number | undefined>(entry?.rating);
   const [date, setDate] = useState(entry?.finishedOn ?? today());
+  const [started, setStarted] = useState(entry?.startedOn ?? '');
   const [genres, setGenres] = useState<string[]>(item?.genres ?? []);
   const [tags, setTags] = useState<string[]>(entry?.tags ?? []);
   const [platform, setPlatform] = useState(entry?.platform ?? '');
@@ -33,7 +34,7 @@ export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Libra
     const xpBefore = totalXP(lib);
     const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
     await db.items.update(item.id!, { genres });
-    await finishEntry(entryId, { rating, finishedOn: date, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
+    await finishEntry(entryId, { rating, finishedOn: date, startedOn: started || undefined, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
     if (wasDone) nav.close();
     else nav.keepsake({ entryId, xpBefore, badgesBefore });
   };
@@ -48,13 +49,17 @@ export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Libra
             {item.season ? ` · Season ${item.season}` : ''}
           </span>
           <h2 className="serif" style={{ fontSize: 28, lineHeight: 1 }}>{item.title}</h2>
-          {entry.startedOn && <span className="muted" style={{ fontSize: 12 }}>Started {entry.startedOn}</span>}
+          
         </div>
       </div>
       <div className="stack" style={{ gap: 16, marginTop: 16 }}>
         <div className="between" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+          <span style={{ fontWeight: 600 }}>Started on</span>
+          <input type="date" className="chip" value={started} max={date} onChange={(e) => setStarted(e.target.value)} aria-label="Started on" />
+        </div>
+        <div className="between">
           <span style={{ fontWeight: 600 }}>Finished on</span>
-          <input type="date" className="chip" value={date} max={today()} onChange={(e) => setDate(e.target.value)} aria-label="Finished on" />
+          <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { setDate(e.target.value); if (started && e.target.value < started) setStarted(e.target.value); }} aria-label="Finished on" />
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Grade</span>
@@ -158,7 +163,7 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
         </div>
         <div className="grid2">
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)', gap: 6 }}>
-            <span style={{ fontSize: 11, color: '#C9C1AE' }}>Today's square</span>
+            <span style={{ fontSize: 11, color: '#C9C1AE' }}>{entry.finishedOn === today() ? "Today's square" : `Square for ${stub(entry.finishedOn)}`}</span>
             <div className="row"><span style={{ width: 22, height: 22, borderRadius: 4, background: color, animation: 'pop .5s .6s both' }} /><span style={{ fontWeight: 600, fontSize: 14 }}>Colored in</span></div>
           </div>
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: newBadge ? 'var(--lime)' : 'var(--dark2)', color: newBadge ? 'var(--ink)' : undefined, gap: 6 }}>
