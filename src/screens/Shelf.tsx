@@ -6,18 +6,18 @@ import type { Nav } from '../App';
 
 export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
   const [type, setType] = useState<MediaType | 'all'>('all');
-  const [status, setStatus] = useState<Status>('done');
+  const [status, setStatus] = useState<Status | 'all'>('done');
   const [year, setYear] = useState<number | 'all'>(new Date().getFullYear());
   const [q, setQ] = useState('');
   const all = join(lib);
   const years = [...new Set(all.filter((e) => e.finishedOn).map((e) => yearOf(e.finishedOn)))].sort((a, b) => b - a);
   const list = all
-    .filter((e) => e.status === status)
+    .filter((e) => status === 'all' || e.status === status)
     .filter((e) => type === 'all' || e.item.type === type)
-    .filter((e) => status !== 'done' || year === 'all' || yearOf(e.finishedOn) === year)
+    .filter((e) => (status !== 'done' && status !== 'all') || year === 'all' || (e.status === 'done' ? yearOf(e.finishedOn) === year : yearOf(e.startedOn ?? e.createdAt) === year))
     .filter((e) => !q || (e.item.title + ' ' + (e.item.creator ?? '') + ' ' + e.item.genres.join(' ') + ' ' + e.tags.join(' ')).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.finishedOn ?? b.createdAt).localeCompare(a.finishedOn ?? a.createdAt));
-  const label = { done: 'finished', active: 'in progress', want: 'on the want list', dropped: 'dropped' }[status];
+  const label = { done: 'finished', active: 'in progress', want: 'on the want list', dropped: 'dropped', all: 'in total' }[status];
 
   return (
     <div className="screen">
@@ -29,10 +29,10 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
         ))}
       </div>
       <div className="chips scroll" style={{ marginTop: 8 }}>
-        {(['done', 'active', 'want', 'dropped'] as Status[]).map((s) => (
-          <button key={s} className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>{{ done: 'Finished', active: 'In progress', want: 'Want', dropped: 'Dropped' }[s]}</button>
+        {(['done', 'active', 'want', 'dropped', 'all'] as const).map((s) => (
+          <button key={s} className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>{{ done: 'Finished', active: 'In progress', want: 'Want', dropped: 'Dropped', all: 'Everything' }[s]}</button>
         ))}
-        {status === 'done' && (
+        {(status === 'done' || status === 'all') && (
           <select className="chip" value={String(year)} onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))} aria-label="Year">
             {[...new Set([new Date().getFullYear(), ...years])].map((y) => <option key={y} value={y}>{y}</option>)}
             <option value="all">All years</option>

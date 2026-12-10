@@ -2,6 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db, getSetting, setSetting } from '../db';
 import { exportCSV, exportJSON, importJSON } from '../lib/backup';
+import { deleteEntry } from '../lib/actions';
+import { yearOf } from '../lib/stats';
+import { useLibrary } from '../hooks';
 import { Icon, toast } from '../components/ui';
 import type { Nav } from '../App';
 
@@ -17,6 +20,22 @@ export function Settings({ nav }: { nav: Nav }) {
     return { total: es.length, done: by('done'), active: by('active'), want: by('want'), dropped: by('dropped') };
   });
   const [checking, setChecking] = useState(false);
+  const lib = useLibrary();
+  const year = new Date().getFullYear();
+  // Everything that isn't on the Year screen (in progress) or this year's Finished shelf, with the reason.
+  const hidden = (lib?.entries ?? [])
+    .map((e) => {
+      const item = lib!.items.get(e.itemId);
+      let why = '';
+      if (!item) why = 'Its title and details are missing';
+      else if (e.status === 'want') why = 'Saved as "Want" (Shelf → Want)';
+      else if (e.status === 'dropped') why = 'Marked as dropped (Shelf → Dropped)';
+      else if (e.status === 'done' && yearOf(e.finishedOn) !== year) why = `Finished date is ${e.finishedOn || 'missing'}`;
+      else if (e.status !== 'done' && e.status !== 'active') why = `Unknown status "${e.status}"`;
+      return { e, item, why };
+    })
+    .filter((x) => x.why);
+  const [confirmDel, setConfirmDel] = useState<{ id: number; at: number } | null>(null);
   const checkUpdate = async () => {
     setChecking(true);
     try {
@@ -98,10 +117,39 @@ export function Settings({ nav }: { nav: Nav }) {
           )}
           <button className="btn small" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={checkUpdate} disabled={checking}>Check for update</button>
         </div>
+        {hidden.length > 0 && (
+          <>
+            <h2 className="h2" style={{ marginTop: 22 }}>Not shown on your main screens</h2>
+            <p className="muted" style={{ fontSize: 13 }}>These are saved but aren't on your Year screen or this year's Finished shelf. Open one to fix its dates or status, or delete duplicates.</p>
+            <div className="stack">
+              {hidden.map(({ e, item, why }) => (
+                <div key={e.id} className="card stack" style={{ gap: 6 }}>
+                  <div className="between">
+                    <b style={{ fontSize: 15 }}>{item?.title ?? `Untitled entry #${e.id}`}</b>
+                    <span className="muted" style={{ fontSize: 11 }}>#{e.id}</span>
+                  </div>
+                  <span style={{ fontSize: 12, color: '#9A3412' }}>{why}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {[item?.type, e.status, e.startedOn && `started ${e.startedOn}`, e.finishedOn && `finished ${e.finishedOn}`, `added ${e.createdAt?.slice(0, 16).replace('T', ' ')}`].filter(Boolean).join(' · ')}
+                  </span>
+                  <div className="row">
+                    {item && <button className="btn small solid" onClick={() => nav.entry(e.id!)}>Open</button>}
+                    {confirmDel?.id === e.id ? (
+                      <button className="btn small" style={{ borderColor: '#B91C1C', color: '#B91C1C' }} onClick={() => Date.now() - (confirmDel?.at ?? 0) > 700 && deleteEntry(e.id!).then(() => toast('Deleted'))}>Really delete?</button>
+                    ) : (
+                      <button className="btn small" style={{ border: 0 }} onClick={() => setConfirmDel({ id: e.id!, at: Date.now() })}>Delete</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
         <details style={{ marginTop: 12 }}>
           <summary className="muted" style={{ fontSize: 13 }}>Diagnostics (for bug reports)</summary>
           <pre style={{ fontSize: 10, whiteSpace: 'pre-wrap', userSelect: 'text', WebkitUserSelect: 'text', background: '#fff', padding: 10, borderRadius: 10 }}>
-            {navigator.userAgent + '\n' + (JSON.parse(localStorage.getItem('diag') ?? '[]') as string[]).join('\n')}
+            {navigator.userAgent + '\n' + hidden.map((h) => `hidden #${h.e.id} item=${h.e.itemId}${h.item ? '' : '(missing)'} ${h.e.status} s=${h.e.startedOn} f=${h.e.finishedOn}`).join('\n') + '\n' + (JSON.parse(localStorage.getItem('diag') ?? '[]') as string[]).join('\n')}
           </pre>
         </details>
 
