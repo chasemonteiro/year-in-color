@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCover } from '../hooks';
 import type { Item, MediaType } from '../types';
 import { TYPE_META } from '../types';
@@ -116,23 +116,39 @@ export function Toaster() {
 
 export function TagInput({ values, onChange, suggestions = [], placeholder }: { values: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder: string }) {
   const [text, setText] = useState('');
+  // Refs so a blur and a tap that land in the same moment both see the latest state.
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
+  const textRef = useRef(text);
+  textRef.current = text;
+  const picking = useRef(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   /** Use the list's spelling when the typed word matches one ("fantasy" -> "Fantasy"). */
   const canonical = (t: string) => suggestions.find((s) => s.toLowerCase() === t.toLowerCase()) ?? t;
   const add = (t: string) => {
     const v = canonical(t.trim());
-    if (v && !values.some((x) => x.toLowerCase() === v.toLowerCase())) onChange([...values, v]);
+    const cur = valuesRef.current;
+    if (v && !cur.some((x) => x.toLowerCase() === v.toLowerCase())) {
+      const next = [...cur, v];
+      valuesRef.current = next;
+      onChange(next);
+    }
+    textRef.current = '';
     setText('');
+  };
+  const pick = (s: string) => {
+    clearTimeout(blurTimer.current);
+    picking.current = false;
+    add(s);
   };
   const q = text.trim().toLowerCase();
   const extra = suggestions.filter((s) => !values.includes(s) && (!q || s.toLowerCase().includes(q))).slice(0, 10);
-  // Keep the keyboard's focus in the text box when a suggestion is tapped,
-  // so the half-typed word isn't saved before the tap lands.
-  const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
   return (
     <div className="stack">
       <div className="chips">
         {values.map((v) => (
-          <button key={v} type="button" className="chip on" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`}>
+          <button key={v} type="button" className="chip on" onClick={() => onChange(valuesRef.current.filter((x) => x !== v))} aria-label={`Remove ${v}`}>
             {v} ×
           </button>
         ))}
@@ -147,16 +163,32 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ',') {
               e.preventDefault();
-              add(text);
+              add(textRef.current);
             }
           }}
-          onBlur={() => text.trim() && add(text)}
+          onBlur={() => {
+            // Wait a beat: on iPhone the keyboard closes (blur) before a tapped suggestion
+            // gets its click. Saving here first would reshuffle the list under your finger.
+            clearTimeout(blurTimer.current);
+            blurTimer.current = setTimeout(() => {
+              if (!picking.current && textRef.current.trim()) add(textRef.current);
+              picking.current = false;
+            }, 400);
+          }}
         />
       </div>
       {extra.length > 0 && (
         <div className="chips scroll">
           {extra.map((s) => (
-            <button key={s} type="button" className="chip" style={{ borderStyle: 'dashed' }} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => add(s)}>
+            <button
+              key={s}
+              type="button"
+              className="chip"
+              style={{ borderStyle: 'dashed' }}
+              onPointerDown={() => (picking.current = true)}
+              onPointerCancel={() => (picking.current = false)}
+              onClick={() => pick(s)}
+            >
               + {s}
             </button>
           ))}
