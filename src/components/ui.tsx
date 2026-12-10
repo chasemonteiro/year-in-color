@@ -1,0 +1,159 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useCover } from '../hooks';
+import type { Item, MediaType } from '../types';
+import { TYPE_META } from '../types';
+
+export function Icon({ name, size = 22, stroke = 2 }: { name: string; size?: number; stroke?: number }) {
+  const paths: Record<string, ReactNode> = {
+    year: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M9 4v16" /></>,
+    shelf: <path d="M5 4h4v16H5zM10 4h4v16h-4zM15 5l4 1-3 14-4-1z" />,
+    quests: <path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z" />,
+    insights: <path d="M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11zM10 21h4" />,
+    plus: <path d="M12 5v14M5 12h14" />,
+    search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
+    gear: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
+    back: <path d="M15 5l-7 7 7 7" />,
+    close: <path d="M6 6l12 12M18 6L6 18" />,
+    heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}
+
+export function Flame({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="#EA580C" aria-hidden="true">
+      <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 0-9z" />
+    </svg>
+  );
+}
+
+export function Cover({ item, w = 44, h = 64 }: { item: Item; w?: number | string; h?: number | string }) {
+  const url = useCover(item.id, item.coverUrl);
+  const color = TYPE_META[item.type].color;
+  if (url) return <img className="cover" src={url} alt="" style={{ width: w, height: h }} />;
+  return (
+    <div className="cover" style={{ width: w, height: h, background: color, fontSize: typeof w === 'number' ? Math.max(11, w / 4) : 32 }} aria-hidden="true">
+      {item.title.slice(0, 1)}
+    </div>
+  );
+}
+
+export function TypeDot({ type, size = 9 }: { type: MediaType; size?: number }) {
+  return <span style={{ width: size, height: size, borderRadius: 2, background: TYPE_META[type].color, display: 'inline-block', flexShrink: 0 }} />;
+}
+
+export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-label={label} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Stars({ value, onChange, size = 30 }: { value?: number; onChange?: (v: number | undefined) => void; size?: number }) {
+  const v = value ?? 0;
+  return (
+    <div className="row" style={{ gap: 2 }} role={onChange ? undefined : 'img'} aria-label={`${v} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const fill = v >= n ? 1 : v >= n - 0.5 ? 0.5 : 0;
+        const star = (
+          <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <linearGradient id={`half${n}`}>
+                <stop offset="50%" stopColor="#F59E0B" />
+                <stop offset="50%" stopColor="transparent" />
+              </linearGradient>
+            </defs>
+            <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill={fill === 1 ? '#F59E0B' : fill === 0.5 ? `url(#half${n})` : 'transparent'} stroke="#B45309" strokeWidth="1.5" />
+          </svg>
+        );
+        if (!onChange) return <span key={n}>{star}</span>;
+        // tap once = full star, tap the same full star again = half star, again = clear
+        const next = v === n ? n - 0.5 : v === n - 0.5 ? (n === 1 ? undefined : n - 1) : n;
+        return (
+          <button key={n} type="button" className="star" aria-label={`${n} stars`} onClick={() => onChange(next)}>
+            {star}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+let toastSetter: ((s: string | null) => void) | null = null;
+export function toast(msg: string) {
+  toastSetter?.(msg);
+}
+export function Toaster() {
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    toastSetter = setMsg;
+    return () => {
+      toastSetter = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), 2200);
+    return () => clearTimeout(t);
+  }, [msg]);
+  return msg ? <div className="toast" role="status">{msg}</div> : null;
+}
+
+export function TagInput({ values, onChange, suggestions = [], placeholder }: { values: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder: string }) {
+  const [text, setText] = useState('');
+  const add = (t: string) => {
+    const v = t.trim();
+    if (v && !values.includes(v)) onChange([...values, v]);
+    setText('');
+  };
+  const extra = suggestions.filter((s) => !values.includes(s) && (!text || s.toLowerCase().includes(text.toLowerCase()))).slice(0, 8);
+  return (
+    <div className="stack">
+      <div className="chips">
+        {values.map((v) => (
+          <button key={v} type="button" className="chip on" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`}>
+            {v} ×
+          </button>
+        ))}
+        <input
+          className="chip"
+          style={{ width: 120, outline: 'none' }}
+          value={text}
+          placeholder={placeholder}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ',') {
+              e.preventDefault();
+              add(text);
+            }
+          }}
+          onBlur={() => text && add(text)}
+        />
+      </div>
+      {extra.length > 0 && (
+        <div className="chips scroll">
+          {extra.map((s) => (
+            <button key={s} type="button" className="chip" style={{ borderStyle: 'dashed' }} onClick={() => add(s)}>
+              + {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,74 @@
+export type MediaType = 'book' | 'tv' | 'movie' | 'game';
+export type Status = 'want' | 'active' | 'done' | 'dropped';
+
+export interface Item {
+  id?: number;
+  type: MediaType;
+  title: string;
+  creator?: string;
+  year?: number;
+  coverUrl?: string;
+  genres: string[];
+  /** pages (book), episodes (tv season), minutes (movie), hours (game, estimate) */
+  length?: number;
+  season?: number;
+  series?: string;
+  source: 'openlibrary' | 'tmdb' | 'rawg' | 'manual';
+  externalId?: string;
+  createdAt: string;
+}
+
+export interface Entry {
+  id?: number;
+  itemId: number;
+  status: Status;
+  startedOn?: string; // YYYY-MM-DD
+  finishedOn?: string;
+  rating?: number; // 0.5 - 5
+  note?: string;
+  tags: string[];
+  platform?: string; // Kindle, audiobook, Netflix, Switch...
+  favorite?: boolean;
+  progress: number; // pages / episodes / percent / hours
+  isRepeat?: boolean;
+  createdAt: string;
+}
+
+export interface ProgressEvent {
+  id?: number;
+  entryId: number;
+  itemType: MediaType;
+  date: string; // YYYY-MM-DD
+  amount: number;
+  kind: 'progress' | 'finish';
+}
+
+export type GoalMetric = 'count' | 'pages' | 'hours' | 'episodes' | 'months';
+
+export interface Goal {
+  id?: number;
+  year: number;
+  mediaType: MediaType | 'all';
+  metric: GoalMetric;
+  target: number;
+  title: string;
+}
+
+export interface Cover {
+  itemId: number;
+  blob: Blob;
+}
+
+export interface Setting {
+  key: string;
+  value: string;
+}
+
+export const TYPE_META: Record<MediaType, { label: string; plural: string; color: string; unit: string; unitPlural: string; bump: string }> = {
+  book: { label: 'Book', plural: 'Books', color: '#F0A202', unit: 'page', unitPlural: 'pages', bump: '+ pages' },
+  tv: { label: 'TV', plural: 'TV', color: '#1B4F9C', unit: 'episode', unitPlural: 'episodes', bump: '+1 ep' },
+  movie: { label: 'Movie', plural: 'Movies', color: '#D7263D', unit: 'minute', unitPlural: 'minutes', bump: 'Finish' },
+  game: { label: 'Game', plural: 'Games', color: '#1A9E77', unit: 'hour', unitPlural: 'hours', bump: '+ hours' },
+};
+
+export const MEDIA_TYPES: MediaType[] = ['book', 'tv', 'movie', 'game'];

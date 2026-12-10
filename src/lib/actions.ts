@@ -1,0 +1,110 @@
+import { db, today } from '../db';
+import type { Entry, Item, Status } from '../types';
+
+export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, status: Status, extra: Partial<Entry> = {}) {
+  const now = new Date().toISOString();
+  return db.transaction('rw', db.items, db.entries, db.events, async () => {
+    // Reuse an existing item if we already have it (e.g. a reread).
+    let itemId: number | undefined;
+    if (item.externalId) {
+      const existing = await db.items.where('externalId').equals(item.externalId).first();
+      if (existing && existing.season === item.season) itemId = existing.id;
+    }
+    const isRepeat = itemId !== undefined && (await db.entries.where('itemId').equals(itemId).count()) > 0;
+    if (itemId === undefined) itemId = (await db.items.add({ ...item, createdAt: now })) as number;
+    const entry: Entry = {
+      itemId,
+      status,
+      tags: [],
+      progress: 0,
+      createdAt: now,
+      isRepeat,
+      startedOn: status === 'active' || status === 'done' ? today() : undefined,
+      finishedOn: status === 'done' ? today() : undefined,
+      ...extra,
+    };
+    const entryId = (await db.entries.add(entry)) as number;
+    if (status === 'done') {
+      await db.events.add({ entryId, itemType: item.type, date: entry.finishedOn!, amount: 1, kind: 'finish' });
+    }
+    return { itemId, entryId };
+  }).then(async (r) => {
+    if (item.coverUrl) cacheCover(r.itemId, item.coverUrl);
+    return r;
+  });
+}
+
+export async function cacheCover(itemId: number, url: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const blob = await res.blob();
+    await db.covers.put({ itemId, blob });
+  } catch {
+    /* offline or CORS: fall back to the URL */
+  }
+}
+
+/** Log progress. `amount` is in the item's unit (pages, episodes, hours, or percent for audiobooks). */
+export async function logProgress(entryId: number, amount: number, date = today()) {
+  const entry = await db.entries.get(entryId);
+  if (!entry || amount === 0) return;
+  const item = await db.items.get(entry.itemId);
+  if (!item) return;
+  await db.transaction('rw', db.entries, db.events, async () => {
+    const progress = Math.max(0, entry.progress + amount);
+    await db.entries.update(entryId, {
+      progress,
+      status: entry.status === 'want' ? 'active' : entry.status,
+      startedOn: entry.startedOn ?? date,
+    });
+    await db.events.add({ entryId, itemType: item.type, date, amount, kind: 'progress' });
+  });
+}
+
+/** Set absolute progress (e.g. "I'm on page 212") and log the difference. */
+export async function setProgress(entryId: number, value: number) {
+  const entry = await db.entries.get(entryId);
+  if (!entry) return;
+  await logProgress(entryId, value - entry.progress);
+}
+
+export async function finishEntry(entryId: number, details: Partial<Entry>) {
+  const entry = await db.entries.get(entryId);
+  if (!entry) return;
+  const item = await db.items.get(entry.itemId);
+  if (!item) return;
+  const finishedOn = details.finishedOn ?? today();
+  await db.transaction('rw', db.entries, db.events, async () => {
+    const total = entry.platform && /audio/i.test(entry.platform) ? 100 : item.length;
+    const progress = total && entry.progress < total && item.type !== 'game' && item.type !== 'movie' ? total : entry.progress;
+    // Count the pages / episodes you didn't log along the way, so goals and XP add up.
+    if (progress > entry.progress && entry.status !== 'done') {
+      await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress' });
+    }
+    await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn: entry.startedOn ?? finishedOn });
+    await db.events.where('entryId').equals(entryId).and((e) => e.kind === 'finish').delete();
+    await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: 1, kind: 'finish' });
+  });
+}
+
+export async function setStatus(entryId: number, status: Status) {
+  const entry = await db.entries.get(entryId);
+  if (!entry) return;
+  await db.entries.update(entryId, {
+    status,
+    startedOn: entry.startedOn ?? (status === 'active' ? today() : undefined),
+  });
+}
+
+export async function deleteEntry(entryId: number) {
+  await db.transaction('rw', db.entries, db.events, db.items, db.covers, async () => {
+    const entry = await db.entries.get(entryId);
+    await db.events.where('entryId').equals(entryId).delete();
+    await db.entries.delete(entryId);
+    if (entry && (await db.entries.where('itemId').equals(entry.itemId).count()) === 0) {
+      await db.items.delete(entry.itemId);
+      await db.covers.delete(entry.itemId);
+    }
+  });
+}
