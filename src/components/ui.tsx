@@ -174,6 +174,7 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
               add(textRef.current);
             }
           }}
+          onFocus={() => clearTimeout(blurTimer.current)}
           onBlur={() => {
             // Wait a beat: on iPhone the keyboard closes (blur) before a tapped suggestion
             // gets its click. Saving here first would reshuffle the list under your finger.
@@ -184,6 +185,17 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
             }, 400);
           }}
         />
+        {text.trim() && (
+          <button
+            type="button"
+            className="chip on"
+            onPointerDown={() => (picking.current = true)}
+            onPointerCancel={() => (picking.current = false)}
+            onClick={() => pick(textRef.current)}
+          >
+            Add “{canonical(text.trim())}”
+          </button>
+        )}
       </div>
       {extra.length > 0 && (
         <div className="chips scroll">

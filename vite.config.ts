@@ -1,12 +1,25 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+const sha = (() => {
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim();
+  } catch {
+    return 'dev';
+  }
+})();
+const builtAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 // BASE is set by the GitHub Pages workflow (e.g. /media-tracker/).
 const base = process.env.BASE ?? '/';
 
 export default defineConfig({
   base,
+  define: {
+    __BUILD__: JSON.stringify(`${sha} · ${builtAt}`),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -28,6 +41,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         runtimeCaching: [
           {

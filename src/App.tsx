@@ -43,6 +43,9 @@ export default function App() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   useEffect(() => {
     requestPersistence();
+    const last = localStorage.getItem('build');
+    if (last && last !== __BUILD__) setTimeout(() => toast(`Updated to version ${__BUILD__.split(' · ')[0]}`), 600);
+    localStorage.setItem('build', __BUILD__);
     repairDates().then((n) => n && toast(`Recovered ${n} ${n === 1 ? 'item' : 'items'} saved without a date`));
     const onErr = (e: PromiseRejectionEvent) => toast(`Something went wrong: ${e.reason?.message ?? e.reason}`);
     window.addEventListener('unhandledrejection', onErr);

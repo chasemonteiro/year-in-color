@@ -11,6 +11,27 @@ export function Settings({ nav }: { nav: Nav }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [confirmImport, setConfirmImport] = useState<File | null>(null);
   const last = useLiveQuery(() => db.settings.get('lastBackup'));
+  const stored = useLiveQuery(async () => {
+    const es = await db.entries.toArray();
+    const by = (st: string) => es.filter((e) => e.status === st).length;
+    return { total: es.length, done: by('done'), active: by('active'), want: by('want'), dropped: by('dropped') };
+  });
+  const [checking, setChecking] = useState(false);
+  const checkUpdate = async () => {
+    setChecking(true);
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.update();
+      if (reg?.installing || reg?.waiting) {
+        toast('Updating…');
+        setTimeout(() => location.reload(), 1500);
+      } else toast("You're on the latest version");
+    } catch {
+      toast("Couldn't check (offline?)");
+    } finally {
+      setChecking(false);
+    }
+  };
   useEffect(() => {
     getSetting('tmdbKey').then((v) => setTmdb(v ?? ''));
     getSetting('rawgKey').then((v) => setRawg(v ?? ''));
@@ -64,6 +85,20 @@ export function Settings({ nav }: { nav: Nav }) {
           <label className="field">RAWG API key<input className="input" value={rawg} onChange={(e) => setRawg(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /></label>
           <button className="btn block" onClick={async () => { await setSetting('tmdbKey', tmdb.trim()); await setSetting('rawgKey', rawg.trim()); toast('Keys saved'); }}>Save keys</button>
         </div>
+        <h2 className="h2" style={{ marginTop: 22 }}>About</h2>
+        <div className="card stack" style={{ gap: 6, fontSize: 14 }}>
+          <div className="between"><span>Version</span><b>{__BUILD__}</b></div>
+          {stored && (
+            <div className="between"><span>Stored on this phone</span><b>{stored.total} items</b></div>
+          )}
+          {stored && (
+            <span className="muted" style={{ fontSize: 12 }}>
+              {stored.done} finished · {stored.active} in progress · {stored.want} want · {stored.dropped} dropped
+            </span>
+          )}
+          <button className="btn small" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={checkUpdate} disabled={checking}>Check for update</button>
+        </div>
+
         <p className="muted" style={{ fontSize: 11, marginTop: 24 }}>Book data from Open Library. Movie and TV data from TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB). Game data from RAWG.</p>
       </div>
     </div>
