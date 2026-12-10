@@ -46,7 +46,7 @@ export function TypeDot({ type, size = 9 }: { type: MediaType; size?: number }) 
   return <span style={{ width: size, height: size, borderRadius: 2, background: TYPE_META[type].color, display: 'inline-block', flexShrink: 0 }} />;
 }
 
-export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
+export function Sheet({ onClose, children, label, dismissable = true }: { onClose: () => void; children: ReactNode; label: string; dismissable?: boolean }) {
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -55,9 +55,17 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
     };
   }, []);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={dismissable ? onClose : undefined}>
       <div className="sheet" role="dialog" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        <div className="grab" />
+        {dismissable ? (
+          <div className="grab" />
+        ) : (
+          // Forms only close on purpose, so a stray tap (e.g. closing the date picker) can't throw away your input.
+          <div className="between" style={{ marginBottom: 6 }}>
+            <span />
+            <button type="button" className="btn small" style={{ border: 0, marginRight: -10 }} onClick={onClose}>Cancel</button>
+          </div>
+        )}
         {children}
       </div>
     </div>

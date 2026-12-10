@@ -114,7 +114,7 @@ function GoalForm({ goal, year, onClose }: { goal: Goal | null; year: number; on
     onClose();
   };
   return (
-    <Sheet onClose={onClose} label="Quest">
+    <Sheet onClose={onClose} label="Quest" dismissable={false}>
       <h2 className="h2">{goal ? 'Edit quest' : 'New quest'}</h2>
       <div className="stack" style={{ gap: 14, marginTop: 12 }}>
         <div className="chips">{METRICS.map((x) => <button key={x.m} className={`chip ${metric === x.m ? 'on' : ''}`} onClick={() => setMetric(x.m)}>{x.label}</button>)}</div>

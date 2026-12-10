@@ -5,7 +5,7 @@ import { finishEntry } from '../lib/actions';
 import { GENRES } from '../lib/genres';
 import { badges, levelInfo, totalXP, type Library } from '../lib/stats';
 import { Cover, Icon, Sheet, Stars, TagInput } from '../components/ui';
-import { TYPE_META } from '../types';
+import { TYPE_META, type Entry, type Item } from '../types';
 import type { Nav } from '../App';
 
 const PLATFORMS = {
@@ -18,6 +18,14 @@ const PLATFORMS = {
 export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Library; nav: Nav }) {
   const entry = lib.entries.find((e) => e.id === entryId);
   const item = entry ? lib.items.get(entry.itemId) : undefined;
+  // Right after adding, the new entry can take a moment to load. Only build the form once it has,
+  // so it starts from the saved start date and genres instead of blanks.
+  if (!entry || !item) return null;
+  return <FinishForm key={entryId} entry={entry} item={item} lib={lib} nav={nav} />;
+}
+
+function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: Library; nav: Nav }) {
+  const entryId = entry.id!;
   const allTags = [...new Set(lib.entries.flatMap((e) => e.tags))];
   const [rating, setRating] = useState<number | undefined>(entry?.rating);
   const [date, setDate] = useState(entry?.finishedOn ?? today());
@@ -27,10 +35,12 @@ export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Libra
   const [platform, setPlatform] = useState(entry?.platform ?? '');
   const [favorite, setFavorite] = useState(!!entry?.favorite);
   const [note, setNote] = useState(entry?.note ?? '');
-  if (!entry || !item) return null;
+  const [saving, setSaving] = useState(false);
   const wasDone = entry.status === 'done';
 
   const save = async () => {
+    if (saving) return;
+    setSaving(true);
     const xpBefore = totalXP(lib);
     const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
     await db.items.update(item.id!, { genres });
@@ -40,7 +50,7 @@ export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Libra
   };
 
   return (
-    <Sheet onClose={nav.close} label={`Finish ${item.title}`}>
+    <Sheet onClose={nav.close} label={`Finish ${item.title}`} dismissable={false}>
       <div className="row" style={{ gap: 14 }}>
         <Cover item={item} w={52} h={74} />
         <div className="stack" style={{ gap: 2 }}>
@@ -88,7 +98,7 @@ export function FinishSheet({ entryId, lib, nav }: { entryId: number; lib: Libra
           Note
           <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="One line you'll want to remember" />
         </label>
-        <button className="btn solid block" onClick={save}>{wasDone ? 'Save' : 'Mark finished'}</button>
+        <button className="btn solid block" onClick={save} disabled={saving}>{wasDone ? 'Save' : 'Mark finished'}</button>
       </div>
     </Sheet>
   );

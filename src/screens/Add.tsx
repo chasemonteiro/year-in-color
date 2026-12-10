@@ -136,7 +136,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
   };
 
   return (
-    <Sheet onClose={onClose} label={`Add ${r.title}`}>
+    <Sheet onClose={onClose} label={`Add ${r.title}`} dismissable={false}>
       <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
         <Cover item={{ ...r, createdAt: '' }} w={64} h={92} />
         <div className="stack" style={{ gap: 4 }}>
@@ -195,7 +195,7 @@ function Manual({ initialTitle, initialType, onClose, onDone }: { initialTitle: 
   const [genres, setGenres] = useState<string[]>([]);
   const lengthLabel = { book: 'Pages', tv: 'Episodes this season', movie: 'Runtime (minutes)', game: 'Hours to beat (estimate)' }[type];
   return (
-    <Sheet onClose={onClose} label="Add manually">
+    <Sheet onClose={onClose} label="Add manually" dismissable={false}>
       <h2 className="h2">Add by hand</h2>
       <div className="stack" style={{ gap: 12, marginTop: 12 }}>
         <div className="chips">
