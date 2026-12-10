@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCover } from '../hooks';
 import type { Item, MediaType } from '../types';
 import { TYPE_META } from '../types';
@@ -102,6 +102,17 @@ export function Stars({ value, onChange, size = 30 }: { value?: number; onChange
   );
 }
 
+/** Tiny on-device diagnostics log (last 40 events), shown in Settings. */
+export function diag(msg: string) {
+  try {
+    const log: string[] = JSON.parse(localStorage.getItem('diag') ?? '[]');
+    log.push(`${new Date().toISOString().slice(11, 23)} ${msg}`);
+    localStorage.setItem('diag', JSON.stringify(log.slice(-40)));
+  } catch {
+    /* ignore */
+  }
+}
+
 let toastSetter: ((s: string | null) => void) | null = null;
 export function toast(msg: string) {
   toastSetter?.(msg);
@@ -139,17 +150,43 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
     const cur = valuesRef.current;
     if (v && !cur.some((x) => x.toLowerCase() === v.toLowerCase())) {
       const next = [...cur, v];
+      diag(`genres now ${next.join(', ')}`);
       valuesRef.current = next;
       onChange(next);
     }
     textRef.current = '';
     setText('');
   };
-  const pick = (s: string) => {
+  const lastPick = useRef(0);
+  const down = useRef<{ x: number; y: number } | null>(null);
+  const pick = (s: string, how: string) => {
+    // A tap can arrive as pointerup and then click; only take the first.
+    if (Date.now() - lastPick.current < 600) return;
+    lastPick.current = Date.now();
     clearTimeout(blurTimer.current);
     picking.current = false;
+    diag(`genre pick "${s}" via ${how}`);
     add(s);
   };
+  // Handlers for a tappable suggestion: adds on finger-up (if it wasn't a scroll), with click as a fallback.
+  const tapProps = (get: () => string) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      picking.current = true;
+      down.current = { x: e.clientX, y: e.clientY };
+      diag(`pointerdown ${e.pointerType}`);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const d = down.current;
+      down.current = null;
+      if (d && Math.abs(e.clientX - d.x) < 10 && Math.abs(e.clientY - d.y) < 10) pick(get(), 'pointerup');
+    },
+    onPointerCancel: () => {
+      picking.current = false;
+      down.current = null;
+      diag('pointercancel');
+    },
+    onClick: () => pick(get(), 'click'),
+  });
   const q = text.trim().toLowerCase();
   const extra = suggestions.filter((s) => !values.includes(s) && (!q || s.toLowerCase().includes(q))).slice(0, 10);
   return (
@@ -179,6 +216,7 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
             // Wait a beat: on iPhone the keyboard closes (blur) before a tapped suggestion
             // gets its click. Saving here first would reshuffle the list under your finger.
             clearTimeout(blurTimer.current);
+            diag(`blur text="${textRef.current}" picking=${picking.current}`);
             blurTimer.current = setTimeout(() => {
               if (!picking.current && textRef.current.trim()) add(textRef.current);
               picking.current = false;
@@ -189,9 +227,7 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
           <button
             type="button"
             className="chip on"
-            onPointerDown={() => (picking.current = true)}
-            onPointerCancel={() => (picking.current = false)}
-            onClick={() => pick(textRef.current)}
+            {...tapProps(() => textRef.current)}
           >
             Add “{canonical(text.trim())}”
           </button>
@@ -205,9 +241,7 @@ export function TagInput({ values, onChange, suggestions = [], placeholder }: { 
               type="button"
               className="chip"
               style={{ borderStyle: 'dashed' }}
-              onPointerDown={() => (picking.current = true)}
-              onPointerCancel={() => (picking.current = false)}
-              onClick={() => pick(s)}
+              {...tapProps(() => s)}
             >
               + {s}
             </button>

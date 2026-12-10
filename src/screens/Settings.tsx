@@ -98,6 +98,12 @@ export function Settings({ nav }: { nav: Nav }) {
           )}
           <button className="btn small" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={checkUpdate} disabled={checking}>Check for update</button>
         </div>
+        <details style={{ marginTop: 12 }}>
+          <summary className="muted" style={{ fontSize: 13 }}>Diagnostics (for bug reports)</summary>
+          <pre style={{ fontSize: 10, whiteSpace: 'pre-wrap', userSelect: 'text', WebkitUserSelect: 'text', background: '#fff', padding: 10, borderRadius: 10 }}>
+            {navigator.userAgent + '\n' + (JSON.parse(localStorage.getItem('diag') ?? '[]') as string[]).join('\n')}
+          </pre>
+        </details>
 
         <p className="muted" style={{ fontSize: 11, marginTop: 24 }}>Book data from Open Library. Movie and TV data from TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB). Game data from RAWG.</p>
       </div>

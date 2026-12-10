@@ -4,7 +4,7 @@ import { db, today } from '../db';
 import { finishEntry } from '../lib/actions';
 import { GENRES } from '../lib/genres';
 import { badges, levelInfo, totalXP, type Library } from '../lib/stats';
-import { Cover, Icon, Sheet, Stars, TagInput, toast } from '../components/ui';
+import { Cover, Icon, Sheet, Stars, TagInput, diag, toast } from '../components/ui';
 import { TYPE_META, type Entry, type Item } from '../types';
 import type { Nav } from '../App';
 
@@ -43,11 +43,13 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
     setSaving(true);
     const xpBefore = totalXP(lib);
     const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
+    diag(`finish save entry ${entryId} start=${started} end=${date} genres=${genres.join('|')}`);
     try {
       await db.items.update(item.id!, { genres });
       await finishEntry(entryId, { rating, finishedOn: date, startedOn: started || undefined, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
     } catch (err) {
       setSaving(false);
+      diag(`finish save FAILED ${(err as Error).message}`);
       toast(`Couldn't save: ${(err as Error).message}. Nothing was lost, try again.`);
       return;
     }

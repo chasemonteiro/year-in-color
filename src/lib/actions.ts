@@ -111,6 +111,11 @@ export async function setStatus(entryId: number, status: Status) {
 }
 
 export async function deleteEntry(entryId: number) {
+  try {
+    localStorage.setItem('diag', JSON.stringify([...JSON.parse(localStorage.getItem('diag') ?? '[]'), `${new Date().toISOString().slice(11, 23)} delete entry ${entryId}`].slice(-40)));
+  } catch {
+    /* ignore */
+  }
   await db.transaction('rw', db.entries, db.events, db.items, db.covers, async () => {
     const entry = await db.entries.get(entryId);
     await db.events.where('entryId').equals(entryId).delete();

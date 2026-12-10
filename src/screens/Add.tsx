@@ -3,7 +3,7 @@ import { addItemWithEntry } from '../lib/actions';
 import { db, today } from '../db';
 import { GENRES } from '../lib/genres';
 import { enrichScreen, searchAll, type SearchResult } from '../lib/search';
-import { Cover, Icon, Sheet, TagInput, toast } from '../components/ui';
+import { Cover, Icon, Sheet, TagInput, diag, toast } from '../components/ui';
 import { MEDIA_TYPES, TYPE_META, type MediaType, type Status } from '../types';
 import type { Nav } from '../App';
 
@@ -130,8 +130,10 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
         { platform: platform || undefined, ...(status === 'want' ? {} : { startedOn: started || today() }) },
       ));
       if (!(await db.entries.get(entryId))) throw new Error('The save did not stick');
+      diag(`added entry ${entryId} "${item.title}" as ${status}`);
     } catch (err) {
       setBusy(false);
+      diag(`add FAILED ${(err as Error).message}`);
       toast(`Couldn't save: ${(err as Error).message}. Try again.`);
       return;
     }
