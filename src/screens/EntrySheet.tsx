@@ -10,7 +10,8 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
   const entry = lib.entries.find((e) => e.id === entryId);
   const item = entry ? lib.items.get(entry.itemId) : undefined;
   const [value, setValue] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // time of the first Delete tap; a second tap only counts after a pause, so a double tap can't delete
+  const [confirmDelete, setConfirmDelete] = useState(0);
   if (!entry || !item) return null;
   const audio = isAudio(entry);
   const m = TYPE_META[item.type];
@@ -95,9 +96,9 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
           {entry.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'dropped').then(nav.close)}>Drop it</button>}
           {entry.status === 'dropped' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'active').then(nav.close)}>Pick back up</button>}
           {confirmDelete ? (
-            <button className="btn" style={{ flex: 1, borderColor: '#B91C1C', color: '#B91C1C' }} onClick={() => deleteEntry(entry.id!).then(nav.close)}>Really delete?</button>
+            <button className="btn" style={{ flex: 1, borderColor: '#B91C1C', color: '#B91C1C' }} onClick={() => Date.now() - confirmDelete > 700 && deleteEntry(entry.id!).then(nav.close)}>Really delete?</button>
           ) : (
-            <button className="btn" style={{ flex: 1, border: 0 }} onClick={() => setConfirmDelete(true)}>Delete</button>
+            <button className="btn" style={{ flex: 1, border: 0 }} onClick={() => setConfirmDelete(Date.now())}>Delete</button>
           )}
         </div>
         {history.length > 0 && <p className="muted" style={{ fontSize: 12 }}>Also finished: {history.map((h) => h.finishedOn).join(', ')}</p>}

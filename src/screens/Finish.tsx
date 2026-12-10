@@ -4,7 +4,7 @@ import { db, today } from '../db';
 import { finishEntry } from '../lib/actions';
 import { GENRES } from '../lib/genres';
 import { badges, levelInfo, totalXP, type Library } from '../lib/stats';
-import { Cover, Icon, Sheet, Stars, TagInput } from '../components/ui';
+import { Cover, Icon, Sheet, Stars, TagInput, toast } from '../components/ui';
 import { TYPE_META, type Entry, type Item } from '../types';
 import type { Nav } from '../App';
 
@@ -43,9 +43,18 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
     setSaving(true);
     const xpBefore = totalXP(lib);
     const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
-    await db.items.update(item.id!, { genres });
-    await finishEntry(entryId, { rating, finishedOn: date, startedOn: started || undefined, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
-    if (wasDone) nav.close();
+    try {
+      await db.items.update(item.id!, { genres });
+      await finishEntry(entryId, { rating, finishedOn: date, startedOn: started || undefined, tags, platform: platform || undefined, favorite, note: note.trim() || undefined });
+    } catch (err) {
+      setSaving(false);
+      toast(`Couldn't save: ${(err as Error).message}. Nothing was lost, try again.`);
+      return;
+    }
+    if (wasDone) {
+      toast('Saved');
+      nav.close();
+    }
     else nav.keepsake({ entryId, xpBefore, badgesBefore });
   };
 
@@ -65,11 +74,11 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
       <div className="stack" style={{ gap: 16, marginTop: 16 }}>
         <div className="between" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
           <span style={{ fontWeight: 600 }}>Started on</span>
-          <input type="date" className="chip" value={started} max={date} onChange={(e) => setStarted(e.target.value)} aria-label="Started on" />
+          <input type="date" className="chip" value={started} max={date} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Finished on</span>
-          <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { setDate(e.target.value); if (started && e.target.value < started) setStarted(e.target.value); }} aria-label="Finished on" />
+          <input type="date" className="chip" value={date} min={started || undefined} max={today()} onChange={(e) => { const v = e.target.value; if (!v) return; setDate(v); if (started && v < started) setStarted(v); }} aria-label="Finished on" />
         </div>
         <div className="between">
           <span style={{ fontWeight: 600 }}>Grade</span>

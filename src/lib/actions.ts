@@ -1,4 +1,4 @@
-import { db, today } from '../db';
+import { db, isDate, today } from '../db';
 import type { Entry, Item, Status } from '../types';
 
 export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, status: Status, extra: Partial<Entry> = {}) {
@@ -12,6 +12,7 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
     }
     const isRepeat = itemId !== undefined && (await db.entries.where('itemId').equals(itemId).count()) > 0;
     if (itemId === undefined) itemId = (await db.items.add({ ...item, createdAt: now })) as number;
+    if (extra.startedOn !== undefined && !isDate(extra.startedOn)) extra = { ...extra, startedOn: undefined };
     const entry: Entry = {
       itemId,
       status,
@@ -23,6 +24,7 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
       finishedOn: status === 'done' ? today() : undefined,
       ...extra,
     };
+    if (!entry.startedOn && (status === 'active' || status === 'done')) entry.startedOn = today();
     const entryId = (await db.entries.add(entry)) as number;
     if (status === 'done') {
       await db.events.add({ entryId, itemType: item.type, date: entry.finishedOn!, amount: 1, kind: 'finish' });
@@ -74,7 +76,8 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
   if (!entry) return;
   const item = await db.items.get(entry.itemId);
   if (!item) return;
-  const finishedOn = details.finishedOn ?? today();
+  // Never save a blank or broken date: it would hide the item everywhere.
+  const finishedOn = isDate(details.finishedOn) ? details.finishedOn : isDate(entry.finishedOn) ? entry.finishedOn : today();
   await db.transaction('rw', db.entries, db.events, async () => {
     const total = entry.platform && /audio/i.test(entry.platform) ? 100 : item.length;
     const progress = total && entry.progress < total && item.type !== 'game' && item.type !== 'movie' ? total : entry.progress;
@@ -82,9 +85,11 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
     if (progress > entry.progress && entry.status !== 'done') {
       await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress' });
     }
-    let startedOn = details.startedOn ?? entry.startedOn ?? finishedOn;
+    let startedOn = isDate(details.startedOn) ? details.startedOn : isDate(entry.startedOn) ? entry.startedOn : finishedOn;
     if (startedOn > finishedOn) startedOn = finishedOn;
     await db.entries.update(entryId, { ...details, status: 'done', finishedOn, progress, startedOn });
+    const saved = await db.entries.get(entryId);
+    if (!saved || saved.status !== 'done' || saved.finishedOn !== finishedOn) throw new Error('The save did not stick');
     await db.events.where('entryId').equals(entryId).and((e) => e.kind === 'finish').delete();
     // Back-filled or re-dated: progress logged outside the start..finish window moves to the finish date.
     await db.events

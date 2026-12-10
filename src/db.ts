@@ -42,3 +42,28 @@ export async function requestPersistence() {
     /* ignore */
   }
 }
+
+export const isDate = (s?: string): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(s + 'T12:00:00').getTime());
+
+/**
+ * Repair entries saved with an empty date (an iPhone date picker can be cleared to blank).
+ * Those were invisible on the poster, shelf and stats. Returns how many were fixed.
+ */
+export async function repairDates(): Promise<number> {
+  let fixed = 0;
+  await db.transaction('rw', db.entries, db.events, async () => {
+    for (const e of await db.entries.toArray()) {
+      const patch: Partial<typeof e> = {};
+      const created = isDate(e.createdAt?.slice(0, 10)) ? e.createdAt.slice(0, 10) : today();
+      if (e.startedOn !== undefined && !isDate(e.startedOn)) patch.startedOn = undefined;
+      if (e.status === 'done' && !isDate(e.finishedOn)) patch.finishedOn = isDate(e.startedOn) ? e.startedOn : created;
+      if (Object.keys(patch).length || ('startedOn' in patch)) {
+        await db.entries.update(e.id!, patch);
+        fixed++;
+      }
+      const fallback = patch.finishedOn ?? (isDate(e.finishedOn) ? e.finishedOn : created);
+      await db.events.where('entryId').equals(e.id!).and((ev) => !isDate(ev.date)).modify({ date: fallback });
+    }
+  });
+  return fixed;
+}

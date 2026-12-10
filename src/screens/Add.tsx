@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { addItemWithEntry } from '../lib/actions';
-import { today } from '../db';
+import { db, today } from '../db';
 import { GENRES } from '../lib/genres';
 import { enrichScreen, searchAll, type SearchResult } from '../lib/search';
 import { Cover, Icon, Sheet, TagInput, toast } from '../components/ui';
@@ -122,11 +122,19 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
     setBusy(true);
     const s = r.seasons?.find((x) => x.number === season);
     const { seasons: _s, meta: _m, ...item } = r;
-    const { entryId } = await addItemWithEntry(
-      { ...item, season: s?.number ?? item.season, length: s ? s.episodes : item.length },
-      status === 'done' ? 'active' : status,
-      { platform: platform || undefined, ...(status === 'want' ? {} : { startedOn: started || today() }) },
-    );
+    let entryId: number;
+    try {
+      ({ entryId } = await addItemWithEntry(
+        { ...item, season: s?.number ?? item.season, length: s ? s.episodes : item.length },
+        status === 'done' ? 'active' : status,
+        { platform: platform || undefined, ...(status === 'want' ? {} : { startedOn: started || today() }) },
+      ));
+      if (!(await db.entries.get(entryId))) throw new Error('The save did not stick');
+    } catch (err) {
+      setBusy(false);
+      toast(`Couldn't save: ${(err as Error).message}. Try again.`);
+      return;
+    }
     onClose();
     if (status === 'done') nav.finish(entryId);
     else {
@@ -172,7 +180,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
       )}
       <div className="between" style={{ marginTop: 16 }}>
         <span style={{ fontWeight: 600, fontSize: 14 }}>Started on</span>
-        <input type="date" className="chip" value={started} max={today()} onChange={(e) => setStarted(e.target.value)} aria-label="Started on" />
+        <input type="date" className="chip" value={started} max={today()} onChange={(e) => e.target.value && setStarted(e.target.value)} aria-label="Started on" />
       </div>
       <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Adding something from earlier in the year? Set when you started. You'll pick the finish date next.</p>
       <div className="grid2" style={{ marginTop: 16, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>

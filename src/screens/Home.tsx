@@ -76,7 +76,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
           <span className="eyebrow" style={{ color: 'var(--lime)' }}>{st.todayDone ? "Today's square is colored in" : "Daily quest · today's square is blank"}</span>
           <span className="serif" style={{ fontSize: 19, lineHeight: 1.15 }}>
             {st.todayDone ? (
-              <>Nice. Your streak is at {st.current} days. Keep going tomorrow.</>
+              <>Nice. Your streak is at {st.current} {st.current === 1 ? 'day' : 'days'}. Keep going tomorrow.</>
             ) : quest ? (
               <>
                 Log some <span className="italic">{quest.item.title}</span> to color it in{st.current ? ' and save your streak' : ' and start a streak'}.

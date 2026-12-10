@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { requestPersistence } from './db';
+import { repairDates, requestPersistence } from './db';
 import { useLibrary } from './hooks';
-import { Icon, Toaster } from './components/ui';
+import { Icon, Toaster, toast } from './components/ui';
 import { Home } from './screens/Home';
 import { Shelf } from './screens/Shelf';
 import { Quests } from './screens/Quests';
@@ -43,6 +43,10 @@ export default function App() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   useEffect(() => {
     requestPersistence();
+    repairDates().then((n) => n && toast(`Recovered ${n} ${n === 1 ? 'item' : 'items'} saved without a date`));
+    const onErr = (e: PromiseRejectionEvent) => toast(`Something went wrong: ${e.reason?.message ?? e.reason}`);
+    window.addEventListener('unhandledrejection', onErr);
+    return () => window.removeEventListener('unhandledrejection', onErr);
   }, []);
 
   const nav: Nav = {
