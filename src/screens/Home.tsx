@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSetting } from '../db';
 import { logProgress } from '../lib/actions';
-import { dayColors, monthMarkers, finishedIn, isAudio, join, levelInfo, streak, totalXP, xpPerUnitLabel, type Library } from '../lib/stats';
+import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, xpPerUnitLabel, type Library } from '../lib/stats';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
 import { TYPE_META } from '../types';
@@ -102,12 +102,9 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
         )}
         {active.map((e) => {
           const m = TYPE_META[e.item.type];
-          const audio = isAudio(e);
           const prog =
             e.item.type === 'book'
-              ? audio
-                ? `${e.progress}%`
-                : `p. ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`
+              ? `${e.progress}%`
               : e.item.type === 'tv'
                 ? `Ep ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`
                 : e.item.type === 'game'
@@ -123,12 +120,12 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
                     {e.item.season ? ` S${e.item.season}` : ''}
                   </span>
                   <span className="muted" style={{ fontSize: 11 }}>
-                    {m.label} · {prog} · {xpPerUnitLabel(e.item.type, audio)}
+                    {m.label} · {prog} · {xpPerUnitLabel(e.item.type)}
                   </span>
                 </span>
               </button>
               <button className="btn small" onClick={() => bump(e)}>
-                {e.item.type === 'book' && audio ? '+ %' : m.bump}
+                {m.bump}
               </button>
             </div>
           );

@@ -20,6 +20,7 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
       progress: 0,
       createdAt: now,
       isRepeat,
+      pct: item.type === 'book' || undefined,
       startedOn: status === 'active' || status === 'done' ? today() : undefined,
       finishedOn: status === 'done' ? today() : undefined,
       ...extra,
@@ -47,7 +48,7 @@ export async function cacheCover(itemId: number, url: string) {
   }
 }
 
-/** Log progress. `amount` is in the item's unit (pages, episodes, hours, or percent for audiobooks). */
+/** Log progress. `amount` is in the item's unit (percent for books, episodes, hours). */
 export async function logProgress(entryId: number, amount: number, date = today()) {
   const entry = await db.entries.get(entryId);
   if (!entry || amount === 0) return;
@@ -80,7 +81,7 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
   const rawFinish = isDate(details.finishedOn) ? details.finishedOn : isDate(entry.finishedOn) ? entry.finishedOn : today();
   const finishedOn = (details.finishPrecision ?? entry.finishPrecision) === 'month' ? `${monthOf(rawFinish)}-01` : rawFinish;
   await db.transaction('rw', db.entries, db.events, async () => {
-    const total = entry.platform && /audio/i.test(entry.platform) ? 100 : item.length;
+    const total = item.type === 'book' ? 100 : item.length;
     const progress = total && entry.progress < total && item.type !== 'game' && item.type !== 'movie' ? total : entry.progress;
     const precision = details.finishPrecision ?? entry.finishPrecision ?? 'day';
     const monthOnly = precision === 'month';

@@ -77,3 +77,37 @@ export function fmtFinish(d?: string, precision?: 'day' | 'month') {
     ? dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+/**
+ * Books track progress as a percent. Converts book entries saved in pages
+ * (and their logged progress) to percent of the book's page count.
+ * Safe to run every launch: converted entries are marked with `pct`.
+ */
+export async function convertBooksToPercent(): Promise<{ converted: number; reset: number }> {
+  let converted = 0;
+  let reset = 0;
+  await db.transaction('rw', db.items, db.entries, db.events, async () => {
+    const entries = await db.entries.filter((e) => !e.pct).toArray();
+    for (const e of entries) {
+      const item = await db.items.get(e.itemId);
+      if (!item || item.type !== 'book') continue;
+      const audio = /audio/i.test(e.platform ?? '');
+      let factor = 1;
+      if (!audio) {
+        if (item.length && item.length > 0) factor = 100 / item.length;
+        else if (e.status === 'done' && e.progress > 0) factor = 100 / e.progress;
+        else factor = 0;
+        if (factor === 0 && e.progress > 0) reset++;
+        await db.events
+          .where('entryId')
+          .equals(e.id!)
+          .and((ev) => ev.kind === 'progress')
+          .modify((ev) => { ev.amount = Math.round(ev.amount * factor * 10) / 10; });
+      }
+      const progress = Math.min(100, Math.round(e.progress * factor));
+      await db.entries.update(e.id!, { progress: e.status === 'done' ? 100 : progress, pct: true });
+      converted++;
+    }
+  });
+  return { converted, reset };
+}

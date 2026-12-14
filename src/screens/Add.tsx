@@ -209,7 +209,7 @@ function Manual({ initialTitle, initialType, onClose, onDone }: { initialTitle: 
   const [length, setLength] = useState('');
   const [season, setSeason] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
-  const lengthLabel = { book: 'Pages', tv: 'Episodes this season', movie: 'Runtime (minutes)', game: 'Hours to beat (estimate)' }[type];
+  const lengthLabel = { book: 'Pages (optional, for page goals)', tv: 'Episodes this season', movie: 'Runtime (minutes)', game: 'Hours to beat (estimate)' }[type];
   return (
     <Sheet onClose={onClose} label="Add manually" dismissable={false}>
       <h2 className="h2">Add by hand</h2>

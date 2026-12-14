@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db, getSetting, setSetting } from '../db';
 import { exportCSV, exportJSON, importJSON } from '../lib/backup';
+import { convertBooksToPercent } from '../db';
 import { deleteEntry } from '../lib/actions';
 import { yearOf } from '../lib/stats';
 import { useLibrary } from '../hooks';
@@ -88,7 +89,7 @@ export function Settings({ nav }: { nav: Nav }) {
             <div className="card stack">
               <span style={{ fontSize: 14 }}>This replaces everything in the app with <b>{confirmImport.name}</b>.</span>
               <div className="row">
-                <button className="btn small solid" onClick={() => importJSON(confirmImport).then((r) => { toast(`Restored ${r.entries} entries`); setConfirmImport(null); }).catch((err) => toast(err.message))}>Replace my data</button>
+                <button className="btn small solid" onClick={() => importJSON(confirmImport).then(async (r) => { await convertBooksToPercent(); toast(`Restored ${r.entries} entries`); setConfirmImport(null); }).catch((err) => toast(err.message))}>Replace my data</button>
                 <button className="btn small" style={{ border: 0 }} onClick={() => setConfirmImport(null)}>Cancel</button>
               </div>
             </div>

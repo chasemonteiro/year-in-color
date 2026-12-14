@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { repairDates, requestPersistence } from './db';
+import { convertBooksToPercent, repairDates, requestPersistence } from './db';
+import { diag } from './components/ui';
 import { useLibrary } from './hooks';
 import { Icon, Toaster, toast } from './components/ui';
 import { Home } from './screens/Home';
@@ -46,6 +47,11 @@ export default function App() {
     const last = localStorage.getItem('build');
     if (last && last !== __BUILD__) setTimeout(() => toast(`Updated to version ${__BUILD__.split(' · ')[0]}`), 600);
     localStorage.setItem('build', __BUILD__);
+    convertBooksToPercent().then((r) => {
+      if (!r.converted) return;
+      diag(`converted ${r.converted} book entries to percent (${r.reset} reset, no page count)`);
+      toast(r.reset ? `Books now track in percent. ${r.reset} in progress had no page count, so they start at 0%.` : 'Books now track in percent');
+    });
     repairDates().then((n) => n && toast(`Recovered ${n} ${n === 1 ? 'item' : 'items'} saved without a date`));
     const onErr = (e: PromiseRejectionEvent) => toast(`Something went wrong: ${e.reason?.message ?? e.reason}`);
     window.addEventListener('unhandledrejection', onErr);

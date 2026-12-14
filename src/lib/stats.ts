@@ -26,23 +26,22 @@ export function finishedIn(lib: Library, year: number): Joined[] {
 const FINISH_XP: Record<MediaType, number> = { book: 150, tv: 150, movie: 100, game: 300 };
 const UNIT_XP: Record<MediaType, number> = { book: 2, tv: 25, movie: 0, game: 15 };
 
-export function eventXP(e: ProgressEvent, audio: boolean) {
+export function eventXP(e: ProgressEvent) {
   if (e.kind === 'finish') return FINISH_XP[e.itemType];
   if (e.amount <= 0) return 0;
-  if (e.itemType === 'book' && audio) return Math.round(e.amount * 3);
+  if (e.itemType === 'book') return Math.round(e.amount * 3);
   return Math.round(e.amount * UNIT_XP[e.itemType]);
 }
 
-export function xpPerUnitLabel(type: MediaType, audio = false) {
-  if (type === 'book') return audio ? '+3 XP per %' : '+2 XP a page';
+export function xpPerUnitLabel(type: MediaType) {
+  if (type === 'book') return '+3 XP per %';
   if (type === 'tv') return '+25 XP an episode';
   if (type === 'game') return '+15 XP an hour';
   return '+100 XP when finished';
 }
 
 export function totalXP(lib: Library) {
-  const audioEntries = new Set(lib.entries.filter(isAudio).map((e) => e.id));
-  return lib.events.reduce((sum, e) => sum + eventXP(e, audioEntries.has(e.entryId)), 0);
+  return lib.events.reduce((sum, e) => sum + eventXP(e), 0);
 }
 
 export const isAudio = (e: Entry) => /audio/i.test(e.platform ?? '');
@@ -92,7 +91,7 @@ export function dayColors(lib: Library, year: number): Map<string, MediaType> {
   for (const e of lib.events) {
     if (yearOf(e.date) !== year || e.amount <= 0 || e.approx) continue;
     const w = weights.get(e.date) ?? { book: 0, tv: 0, movie: 0, game: 0 };
-    w[e.itemType] += e.kind === 'finish' ? 50 : eventXP(e, false) || 10;
+    w[e.itemType] += e.kind === 'finish' ? 50 : eventXP(e) || 10;
     weights.set(e.date, w);
   }
   const out = new Map<string, MediaType>();
@@ -115,12 +114,15 @@ export function monthMarkers(lib: Library, year: number): MediaType[][] {
 export function goalValue(lib: Library, g: Goal): number {
   const typeMatch = (t: MediaType) => g.mediaType === 'all' || g.mediaType === t;
   const evs = lib.events.filter((e) => yearOf(e.date) === g.year && typeMatch(e.itemType));
-  const audio = new Set(lib.entries.filter(isAudio).map((e) => e.id));
   switch (g.metric) {
     case 'count':
       return finishedIn(lib, g.year).filter((e) => typeMatch(e.item.type)).length;
     case 'pages':
-      return evs.filter((e) => e.kind === 'progress' && e.itemType === 'book' && !audio.has(e.entryId)).reduce((s, e) => s + e.amount, 0);
+    {
+      // Books are tracked in percent, so pages read are estimated from each book's page count.
+      const pagesOf = new Map(lib.entries.map((e) => [e.id, lib.items.get(e.itemId)?.length ?? 0]));
+      return Math.round(evs.filter((e) => e.kind === 'progress' && e.itemType === 'book').reduce((s, e) => s + (e.amount / 100) * (pagesOf.get(e.entryId) ?? 0), 0));
+    }
     case 'hours':
       return evs.filter((e) => e.kind === 'progress' && e.itemType === 'game').reduce((s, e) => s + e.amount, 0);
     case 'episodes':

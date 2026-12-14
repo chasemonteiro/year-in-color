@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { deleteEntry, logProgress, setProgress, setStatus } from '../lib/actions';
 import { db, fmtFinish, today } from '../db';
-import { isAudio, type Library } from '../lib/stats';
+import { type Library } from '../lib/stats';
 import { Cover, Sheet, Stars, toast } from '../components/ui';
 import { TYPE_META } from '../types';
 import type { Nav } from '../App';
@@ -13,13 +13,12 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
   // time of the first Delete tap; a second tap only counts after a pause, so a double tap can't delete
   const [confirmDelete, setConfirmDelete] = useState(0);
   if (!entry || !item) return null;
-  const audio = isAudio(entry);
   const m = TYPE_META[item.type];
   const history = lib.entries.filter((e) => e.itemId === item.id && e.id !== entry.id && e.status === 'done');
 
-  const quick = item.type === 'book' ? (audio ? [5, 10, 25] : [10, 25, 50]) : item.type === 'tv' ? [1, 2, 3] : item.type === 'game' ? [0.5, 1, 2] : [];
-  const unit = item.type === 'book' ? (audio ? '%' : 'pages') : item.type === 'tv' ? 'ep' : 'h';
-  const total = audio ? 100 : item.length;
+  const quick = item.type === 'book' ? [5, 10, 25] : item.type === 'tv' ? [1, 2, 3] : item.type === 'game' ? [0.5, 1, 2] : [];
+  const unit = item.type === 'book' ? '%' : item.type === 'tv' ? 'ep' : 'h';
+  const total = item.type === 'book' ? 100 : item.length;
   const log = async (n: number) => {
     await logProgress(entry.id!, n);
     toast(`Logged ${n} ${unit}`);
@@ -70,7 +69,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
           <div className="between">
             <span style={{ fontWeight: 600 }}>Progress</span>
             <span className="muted" style={{ fontSize: 13 }}>
-              {entry.progress}{total ? ` / ${total}` : ''} {unit}
+              {item.type === 'book' ? `${entry.progress}%` : `${entry.progress}${total ? ` / ${total}` : ''} ${unit}`}
             </span>
           </div>
           {total ? <div className="bar"><span style={{ width: `${Math.min(100, (entry.progress / total) * 100)}%`, background: m.color }} /></div> : null}
@@ -81,7 +80,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
           </div>
           {item.type !== 'tv' && (
             <div className="row">
-              <input className="input" style={{ height: 40 }} inputMode="decimal" placeholder={item.type === 'book' ? (audio ? "I'm at __ %" : "I'm on page __") : 'Total hours played'} value={value} onChange={(e) => setValue(e.target.value)} />
+              <input className="input" style={{ height: 40 }} inputMode="decimal" placeholder={item.type === 'book' ? "I'm at __ %" : 'Total hours played'} value={value} onChange={(e) => setValue(e.target.value)} />
               <button className="btn small solid" onClick={setAbs} disabled={!value}>Set</button>
             </div>
           )}
