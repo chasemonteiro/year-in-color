@@ -33,7 +33,7 @@ export interface Nav {
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'year', label: 'Year', icon: 'year' },
-  { id: 'shelf', label: 'Shelf', icon: 'shelf' },
+  { id: 'shelf', label: 'Log', icon: 'shelf' },
   { id: 'quests', label: 'Quests', icon: 'quests' },
   { id: 'insights', label: 'Insights', icon: 'insights' },
 ];

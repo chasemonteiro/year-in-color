@@ -241,7 +241,7 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
         </div>
       </div>
       <button className="btn block" style={{ marginTop: 'auto', maxWidth: 360, background: 'var(--bg)', color: 'var(--ink)', border: 0 }} onClick={nav.close}>
-        Add to my shelf
+        Add to my log
       </button>
     </div>
   );
