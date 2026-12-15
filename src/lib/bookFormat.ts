@@ -44,7 +44,7 @@ export function fmtHM(min: number) {
 
 /** Reads "3:05", "3h 5m", "3h", "45m", or plain minutes ("185"). */
 export function parseHM(s: string): number | undefined {
-  const t = s.trim().toLowerCase();
+  const t = s.toLowerCase().replace(/\b(left|remaining|listened)\b/g, '').trim();
   if (!t) return undefined;
   let m = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
   if (m) return Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) / 60 : 0);

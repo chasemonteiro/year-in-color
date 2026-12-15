@@ -18,6 +18,9 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
   const [value, setValue] = useState('');
   const [totalText, setTotalText] = useState('');
   const [editTotal, setEditTotal] = useState(false);
+  // Audible shows time left, so audiobooks take time left by default.
+  const [fromEnd, setFromEnd] = useState(true);
+  const leftMode = mode === 'time' && fromEnd;
   const color = TYPE_META.book.color;
 
   const read = (s: string) => (mode === 'time' ? parseHM(s) : Number(s.replace('%', '').trim()));
@@ -37,7 +40,8 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
   const setAbs = async () => {
     const n = read(value);
     if (n === undefined || !Number.isFinite(n) || n < 0) { toast(mode === 'time' ? 'Type a time like 3:15' : 'Type a number'); return; }
-    const pct = unitsToPct(n, entry, item);
+    if (leftMode && n > total!) { toast(`That's more than the whole book (${fmtHM(total!)})`); return; }
+    const pct = unitsToPct(leftMode ? total! - n : n, entry, item);
     if (pct === undefined) return;
     await setProgress(entry.id!, pct);
     setValue('');
@@ -89,16 +93,22 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
               className="input"
               style={{ height: 40 }}
               inputMode={mode === 'time' ? 'text' : 'decimal'}
-              placeholder={mode === 'pages' ? "I'm on page __" : mode === 'percent' ? "I'm at __ %" : "I'm at h:mm"}
+              placeholder={mode === 'pages' ? "I'm on page __" : mode === 'percent' ? "I'm at __ %" : leftMode ? 'Time left, h:mm' : "I've listened h:mm"}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               aria-label="Where you are"
             />
             <button className="btn small solid" onClick={setAbs} disabled={!value}>Set</button>
           </div>
+          {mode === 'time' && (
+            <div className="chips" role="group" aria-label="What you're entering">
+              <button type="button" className={`chip ${fromEnd ? 'on' : ''}`} aria-pressed={fromEnd} onClick={() => setFromEnd(true)}>Time left</button>
+              <button type="button" className={`chip ${!fromEnd ? 'on' : ''}`} aria-pressed={!fromEnd} onClick={() => setFromEnd(false)}>Time listened</button>
+            </div>
+          )}
           {mode !== 'percent' && (
             <button className="muted" style={{ border: 0, background: 'none', fontSize: 12, alignSelf: 'flex-start', padding: 0, textDecoration: 'underline' }} onClick={() => setEditTotal(true)}>
-              {mode === 'time' ? `Length: ${fmtHM(total!)} · change` : `${total} pages · change`}
+              {mode === 'time' ? `Length: ${fmtHM(total!)} · ${fmtHM(total! - (entry.progress / 100) * total!)} left · change` : `${total} pages · change`}
             </button>
           )}
         </>
