@@ -15,6 +15,8 @@ export function Settings({ nav }: { nav: Nav }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [confirmImport, setConfirmImport] = useState<File | null>(null);
   const last = useLiveQuery(() => db.settings.get('lastBackup'));
+  const reminder = useLiveQuery(() => db.settings.get('backupReminder'));
+  const remindOn = reminder?.value !== 'off';
   const stored = useLiveQuery(async () => {
     const es = await db.entries.toArray();
     const by = (st: string) => es.filter((e) => e.status === st).length;
@@ -29,8 +31,8 @@ export function Settings({ nav }: { nav: Nav }) {
       const item = lib!.items.get(e.itemId);
       let why = '';
       if (!item) why = 'Its title and details are missing';
-      else if (e.status === 'want') why = 'Saved as "Want" (Shelf → Want)';
-      else if (e.status === 'dropped') why = 'Marked as dropped (Shelf → Dropped)';
+      else if (e.status === 'want') why = 'Saved as "Want" (Log → Up next)';
+      else if (e.status === 'dropped') why = 'Marked as dropped (Log → Dropped, at the bottom)';
       else if (e.status === 'done' && (e.finishedOn ?? '') > new Date().toISOString().slice(0, 10)) why = `Finish date is in the future (${e.finishedOn}). Open it and fix the date.`;
       else if (e.status === 'done' && yearOf(e.finishedOn) !== year) why = `Finished date is ${e.finishedOn || 'missing'}`;
       else if (e.status !== 'done' && e.status !== 'active') why = `Unknown status "${e.status}"`;
@@ -81,6 +83,15 @@ export function Settings({ nav }: { nav: Nav }) {
         </p>
         <div className="stack">
           <button className="btn solid block" onClick={() => exportJSON().then(() => toast('Backup saved')).catch(() => {})}>Save backup file</button>
+          <button className="between card" style={{ border: 0, width: '100%', textAlign: 'left' }} role="switch" aria-checked={remindOn} onClick={() => setSetting('backupReminder', remindOn ? 'off' : 'on')}>
+            <span className="stack" style={{ gap: 2 }}>
+              <span style={{ fontWeight: 600, fontSize: 14 }}>Weekly reminder</span>
+              <span className="muted" style={{ fontSize: 12 }}>A dismissable note on the Year screen when it's been a week</span>
+            </span>
+            <span style={{ width: 46, height: 28, borderRadius: 999, background: remindOn ? 'var(--ink)' : 'var(--line)', position: 'relative', flexShrink: 0 }}>
+              <span style={{ position: 'absolute', top: 3, left: remindOn ? 21 : 3, width: 22, height: 22, borderRadius: 999, background: '#fff', transition: 'left .2s' }} />
+            </span>
+          </button>
           <label className="btn block" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             Restore from backup…
             <input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => e.target.files?.[0] && setConfirmImport(e.target.files[0])} />

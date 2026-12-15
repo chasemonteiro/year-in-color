@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getSetting } from '../db';
+import { getSetting, setSetting } from '../db';
 import { logProgress } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, xpPerUnitLabel, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
@@ -22,7 +22,12 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const markers = monthMarkers(lib, year);
   const [backupDue, setBackupDue] = useState(false);
   useEffect(() => {
-    getSetting('lastBackup').then((v) => setBackupDue(lib.entries.length >= 5 && (!v || Date.now() - new Date(v).getTime() > 14 * 86400000)));
+    // A weekly, dismissable nudge. Settings can turn it off.
+    Promise.all([getSetting('lastBackup'), getSetting('backupNudgeDismissed'), getSetting('backupReminder')]).then(([last, dismissed, on]) => {
+      const week = 7 * 86400000;
+      const ago = (v?: string) => (v ? Date.now() - new Date(v).getTime() : Infinity);
+      setBackupDue(on !== 'off' && lib.entries.length >= 5 && ago(last) > week && ago(dismissed) > week);
+    });
   }, [lib.entries.length]);
 
   const quest = active[0];
@@ -79,10 +84,15 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
       </div>
 
       {backupDue && (
-        <button className="card row" onClick={() => nav.settings()} style={{ marginTop: 14, width: '100%', border: '1.5px dashed var(--muted)', background: 'transparent', textAlign: 'left' }}>
-          <span style={{ flex: 1, fontSize: 13 }}>Your data only lives on this phone. Save a backup to Files or iCloud.</span>
-          <span className="pill dark">Back up</span>
-        </button>
+        <div className="card row" style={{ marginTop: 14, width: '100%', border: '1.5px dashed var(--muted)', background: 'transparent', padding: '10px 8px 10px 14px' }}>
+          <button onClick={() => nav.settings()} className="row" style={{ flex: 1, border: 0, background: 'none', padding: 0, textAlign: 'left', gap: 10 }}>
+            <span style={{ flex: 1, fontSize: 13 }}>Weekly reminder: save a backup to Files or iCloud.</span>
+            <span className="pill dark">Back up</span>
+          </button>
+          <button aria-label="Dismiss backup reminder" onClick={() => { setSetting('backupNudgeDismissed', new Date().toISOString()); setBackupDue(false); }} style={{ border: 0, background: 'none', padding: 6, color: 'var(--muted)' }}>
+            <Icon name="close" size={18} />
+          </button>
+        </div>
       )}
 
       <div className="dark" style={{ marginTop: 14, padding: '12px 14px', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
