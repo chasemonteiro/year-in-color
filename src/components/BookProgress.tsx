@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { db } from '../db';
+import { logProgress, setProgress } from '../lib/actions';
+import { bookMode, bookProgressLabel, bookTotal, fmtHM, parseHM, unitsToPct, type BookMode } from '../lib/bookFormat';
+import { toast } from './ui';
+import { TYPE_META, type Entry, type Item } from '../types';
+
+const FORMATS: { label: string; mode: BookMode }[] = [
+  { label: 'Print', mode: 'pages' },
+  { label: 'Kindle', mode: 'percent' },
+  { label: 'Audiobook', mode: 'time' },
+];
+
+/** Progress card for books: pages for print, percent for Kindle, time for audiobooks. */
+export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item; onDone: () => void }) {
+  const mode = bookMode(entry);
+  const total = bookTotal(entry, item);
+  const [value, setValue] = useState('');
+  const [totalText, setTotalText] = useState('');
+  const [editTotal, setEditTotal] = useState(false);
+  const color = TYPE_META.book.color;
+
+  const read = (s: string) => (mode === 'time' ? parseHM(s) : Number(s.replace('%', '').trim()));
+  const unitWord = (n: number) => (mode === 'pages' ? `${n} pages` : mode === 'percent' ? `${n}%` : `${n} min`);
+  const quick = mode === 'pages' ? [10, 25, 50] : mode === 'percent' ? [5, 10, 25] : [15, 30, 60];
+
+  const after = async (pct: number) => {
+    if (pct >= 99.95) onDone();
+  };
+  const log = async (n: number) => {
+    const pct = unitsToPct(n, entry, item);
+    if (pct === undefined) return;
+    await logProgress(entry.id!, pct);
+    toast(`Logged ${unitWord(n)}`);
+    after(entry.progress + pct);
+  };
+  const setAbs = async () => {
+    const n = read(value);
+    if (n === undefined || !Number.isFinite(n) || n < 0) { toast(mode === 'time' ? 'Type a time like 3:15' : 'Type a number'); return; }
+    const pct = unitsToPct(n, entry, item);
+    if (pct === undefined) return;
+    await setProgress(entry.id!, pct);
+    setValue('');
+    toast('Progress saved');
+    after(pct);
+  };
+  const saveTotal = async () => {
+    const n = mode === 'time' ? parseHM(totalText) : Number(totalText);
+    if (!n || !Number.isFinite(n) || n <= 0) { toast(mode === 'time' ? 'Type a length like 10:30' : 'Type the number of pages'); return; }
+    if (mode === 'time') await db.entries.update(entry.id!, { audioMinutes: Math.round(n) });
+    else await db.items.update(item.id!, { length: Math.round(n) });
+    setTotalText('');
+    setEditTotal(false);
+  };
+  const setFormat = (label: string) => db.entries.update(entry.id!, { platform: label });
+
+  const needTotal = !total || editTotal;
+  return (
+    <div className="card stack" style={{ marginTop: 16, gap: 12 }}>
+      <div className="chips" role="group" aria-label="Format">
+        {FORMATS.map((f) => (
+          <button key={f.label} type="button" className={`chip ${mode === f.mode ? 'on' : ''}`} aria-pressed={mode === f.mode} onClick={() => setFormat(f.label)}>{f.label}</button>
+        ))}
+      </div>
+      <div className="between">
+        <span style={{ fontWeight: 600 }}>Progress</span>
+        <span className="muted" style={{ fontSize: 13 }}>{bookProgressLabel(entry, item)}</span>
+      </div>
+      <div className="bar"><span style={{ width: `${Math.min(100, entry.progress)}%`, background: color }} /></div>
+      {needTotal ? (
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="muted" style={{ fontSize: 13 }}>
+            {mode === 'time' ? 'How long is the audiobook? (hours:minutes)' : 'How many pages does it have?'}
+          </span>
+          <div className="row">
+            <input className="input" style={{ height: 40 }} inputMode={mode === 'time' ? 'text' : 'numeric'} placeholder={mode === 'time' ? 'e.g. 10:30' : 'e.g. 320'} value={totalText} onChange={(e) => setTotalText(e.target.value)} aria-label={mode === 'time' ? 'Total length' : 'Total pages'} />
+            <button className="btn small solid" onClick={saveTotal} disabled={!totalText}>Save</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="row">
+            {quick.map((n) => (
+              <button key={n} className="btn small" style={{ flex: 1 }} onClick={() => log(n)}>+{unitWord(n)}</button>
+            ))}
+          </div>
+          <div className="row">
+            <input
+              className="input"
+              style={{ height: 40 }}
+              inputMode={mode === 'time' ? 'text' : 'decimal'}
+              placeholder={mode === 'pages' ? "I'm on page __" : mode === 'percent' ? "I'm at __ %" : "I'm at h:mm"}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              aria-label="Where you are"
+            />
+            <button className="btn small solid" onClick={setAbs} disabled={!value}>Set</button>
+          </div>
+          {mode !== 'percent' && (
+            <button className="muted" style={{ border: 0, background: 'none', fontSize: 12, alignSelf: 'flex-start', padding: 0, textDecoration: 'underline' }} onClick={() => setEditTotal(true)}>
+              {mode === 'time' ? `Length: ${fmtHM(total!)} · change` : `${total} pages · change`}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSetting } from '../db';
 import { logProgress } from '../lib/actions';
+import { bookProgressLabel } from '../lib/bookFormat';
 import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, xpPerUnitLabel, type Library } from '../lib/stats';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
@@ -104,7 +105,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
           const m = TYPE_META[e.item.type];
           const prog =
             e.item.type === 'book'
-              ? `${e.progress}%`
+              ? bookProgressLabel(e, e.item)
               : e.item.type === 'tv'
                 ? `Ep ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`
                 : e.item.type === 'game'
@@ -120,7 +121,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
                     {e.item.season ? ` S${e.item.season}` : ''}
                   </span>
                   <span className="muted" style={{ fontSize: 11 }}>
-                    {m.label} · {prog} · {xpPerUnitLabel(e.item.type)}
+                    {m.label} · {prog}{e.item.type === 'book' ? '' : ` · ${xpPerUnitLabel(e.item.type)}`}
                   </span>
                 </span>
               </button>

@@ -37,6 +37,8 @@ export interface Entry {
   startUnknown?: boolean;
   /** Book progress is stored as a percent (0–100). Older book entries were in pages and get converted on launch. */
   pct?: boolean;
+  /** Audiobook length in minutes (progress is still stored as a percent). */
+  audioMinutes?: number;
   createdAt: string;
 }
 
@@ -73,7 +75,7 @@ export interface Setting {
 }
 
 export const TYPE_META: Record<MediaType, { label: string; plural: string; color: string; unit: string; unitPlural: string; bump: string }> = {
-  book: { label: 'Book', plural: 'Books', color: '#F0A202', unit: 'percent', unitPlural: 'percent', bump: '+ %' },
+  book: { label: 'Book', plural: 'Books', color: '#F0A202', unit: 'percent', unitPlural: 'percent', bump: 'Update' },
   tv: { label: 'TV', plural: 'TV', color: '#1B4F9C', unit: 'episode', unitPlural: 'episodes', bump: '+1 ep' },
   movie: { label: 'Movie', plural: 'Movies', color: '#D7263D', unit: 'minute', unitPlural: 'minutes', bump: 'Finish' },
   game: { label: 'Game', plural: 'Games', color: '#1A9E77', unit: 'hour', unitPlural: 'hours', bump: '+ hours' },

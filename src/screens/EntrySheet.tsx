@@ -5,6 +5,7 @@ import { type Library } from '../lib/stats';
 import { Cover, Sheet, Stars, toast } from '../components/ui';
 import { TYPE_META } from '../types';
 import type { Nav } from '../App';
+import { BookProgress } from '../components/BookProgress';
 
 export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Library; nav: Nav }) {
   const entry = lib.entries.find((e) => e.id === entryId);
@@ -64,12 +65,13 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
         </div>
       )}
 
-      {(entry.status === 'active' || entry.status === 'want') && item.type !== 'movie' && (
+      {(entry.status === 'active' || entry.status === 'want') && item.type === 'book' && <BookProgress entry={entry} item={item} onDone={() => nav.finish(entry.id!)} />}
+      {(entry.status === 'active' || entry.status === 'want') && item.type !== 'movie' && item.type !== 'book' && (
         <div className="card stack" style={{ marginTop: 16, gap: 12 }}>
           <div className="between">
             <span style={{ fontWeight: 600 }}>Progress</span>
             <span className="muted" style={{ fontSize: 13 }}>
-              {item.type === 'book' ? `${entry.progress}%` : `${entry.progress}${total ? ` / ${total}` : ''} ${unit}`}
+              {entry.progress}{total ? ` / ${total}` : ''} {unit}
             </span>
           </div>
           {total ? <div className="bar"><span style={{ width: `${Math.min(100, (entry.progress / total) * 100)}%`, background: m.color }} /></div> : null}
@@ -80,7 +82,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
           </div>
           {item.type !== 'tv' && (
             <div className="row">
-              <input className="input" style={{ height: 40 }} inputMode="decimal" placeholder={item.type === 'book' ? "I'm at __ %" : 'Total hours played'} value={value} onChange={(e) => setValue(e.target.value)} />
+              <input className="input" style={{ height: 40 }} inputMode="decimal" placeholder="Total hours played" value={value} onChange={(e) => setValue(e.target.value)} />
               <button className="btn small solid" onClick={setAbs} disabled={!value}>Set</button>
             </div>
           )}

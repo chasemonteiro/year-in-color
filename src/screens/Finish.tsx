@@ -182,7 +182,7 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
   const days = entry.startedOn && entry.finishedOn && !monthOnly && !entry.startUnknown ? Math.max(1, Math.round((new Date(entry.finishedOn).getTime() - new Date(entry.startedOn).getTime()) / 86400000) + 1) : undefined;
   const sub = [
     item.season ? `SEASON ${item.season}` : item.year,
-    item.type === 'tv' && item.length ? `${item.length} EPS` : item.type === 'book' && item.length ? `${item.length} PP` : item.type === 'movie' && item.length ? `${item.length} MIN` : item.type === 'game' ? `${entry.progress} H` : '',
+    item.type === 'tv' && item.length ? `${item.length} EPS` : item.type === 'book' && entry.audioMinutes && /audio/i.test(entry.platform ?? '') ? `${Math.floor(entry.audioMinutes / 60)}H ${entry.audioMinutes % 60}M` : item.type === 'book' && item.length ? `${item.length} PP` : item.type === 'movie' && item.length ? `${item.length} MIN` : item.type === 'game' ? `${entry.progress} H` : '',
     days ? `${days} DAY${days > 1 ? 'S' : ''}` : '',
   ].filter(Boolean).join(' · ');
   const mono = "'Courier Prime', ui-monospace, monospace";
