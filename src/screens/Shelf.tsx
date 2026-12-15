@@ -17,6 +17,7 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
   const match = (e: Joined) => !q || (e.item.title + ' ' + (e.item.creator ?? '') + ' ' + e.item.genres.join(' ') + ' ' + e.tags.join(' ')).toLowerCase().includes(q.toLowerCase());
   const years = [...new Set([new Date().getFullYear(), ...join(lib).filter((e) => e.finishedOn).map((e) => yearOf(e.finishedOn))])].sort((a, b) => b - a);
 
+  const reading = all.filter((e) => e.status === 'active' && match(e)).sort((a, b) => (b.startedOn ?? b.createdAt).localeCompare(a.startedOn ?? a.createdAt));
   const next = all.filter((e) => e.status === 'want' && match(e)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = all
     .filter((e) => e.status === 'done' && e.finishedOn && (q ? true : yearOf(e.finishedOn) === year) && match(e))
@@ -50,26 +51,8 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
         ))}
       </div>
 
-      <section style={{ marginTop: 20 }}>
-        <div className="between">
-          <h2 style={{ fontSize: 13, letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>Up next</h2>
-          <span className="muted" style={{ fontSize: 12 }}>{next.length || ''}</span>
-        </div>
-        {next.length === 0 ? (
-          <button className="muted" onClick={nav.add} style={{ marginTop: 8, fontSize: 13, border: '1px dashed var(--line)', borderRadius: 12, padding: '12px 14px', background: 'none', width: '100%', textAlign: 'left' }}>
-            Nothing queued. Add something and tap Want to save it here.
-          </button>
-        ) : (
-          <div className="chips scroll" style={{ marginTop: 8, gap: 10 }}>
-            {next.map((e) => (
-              <button key={e.id} onClick={() => nav.entry(e.id!)} className="stack" style={{ gap: 4, border: 0, background: 'none', padding: 0, width: 72, flex: '0 0 72px', textAlign: 'left' }}>
-                <Cover item={e.item} w={72} h={104} />
-                <span style={{ fontSize: 11, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.item.title}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+      <Strip title="In progress" items={reading} nav={nav} empty="Nothing in progress. Tap + to start something." />
+      <Strip title="Up next" items={next} nav={nav} empty="Nothing queued. Add something and tap Want to save it here." />
 
       <section style={{ marginTop: 24 }}>
         <div className="between">
@@ -123,4 +106,37 @@ function Row({ e, onOpen }: { e: Joined; onOpen: () => void }) {
       <span className="muted" style={{ fontSize: 12, width: 64, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{when}</span>
     </button>
   );
+}
+
+function Strip({ title, items, nav, empty }: { title: string; items: Joined[]; nav: Nav; empty: string }) {
+  return (
+    <section style={{ marginTop: 20 }}>
+      <div className="between">
+        <h2 style={{ fontSize: 13, letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>{title}</h2>
+        <span className="muted" style={{ fontSize: 12 }}>{items.length || ''}</span>
+      </div>
+      {items.length === 0 ? (
+        <button className="muted" onClick={nav.add} style={{ marginTop: 8, fontSize: 13, border: '1px dashed var(--line)', borderRadius: 12, padding: '12px 14px', background: 'none', width: '100%', textAlign: 'left' }}>
+          {empty}
+        </button>
+      ) : (
+        <div className="chips scroll" style={{ marginTop: 8, gap: 10 }}>
+          {items.map((e) => (
+            <button key={e.id} onClick={() => nav.entry(e.id!)} className="stack" style={{ gap: 4, border: 0, background: 'none', padding: 0, width: 72, flex: '0 0 72px', textAlign: 'left' }}>
+              <Cover item={e.item} w={72} h={104} />
+              <span style={{ fontSize: 11, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.item.title}</span>
+              {e.status === 'active' && <span className="muted" style={{ fontSize: 10 }}>{progressLabel(e)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function progressLabel(e: Joined) {
+  if (e.item.type === 'book') return `${e.progress}%`;
+  if (e.item.type === 'tv') return `Ep ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`;
+  if (e.item.type === 'game') return `${e.progress} h`;
+  return 'Not watched yet';
 }
