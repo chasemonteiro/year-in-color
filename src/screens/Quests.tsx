@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { db } from '../db';
-import { badges, finishedIn, goalPace, levelInfo, persona, totalXP, type Library } from '../lib/stats';
+import { YearPicker } from '../components/YearPicker';
+import { yearsWithData, badges, finishedIn, goalPace, levelInfo, persona, totalXP, type Library } from '../lib/stats';
 import { Sheet } from '../components/ui';
 import { MEDIA_TYPES, TYPE_META, type Goal, type GoalMetric, type MediaType } from '../types';
 
@@ -12,7 +13,10 @@ const STATUS_STYLE = {
 };
 
 export function Quests({ lib }: { lib: Library }) {
-  const year = new Date().getFullYear();
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const years = yearsWithData(lib);
+  const lastYearGoals = lib.goals.filter((g) => g.year === year - 1);
   const lvl = levelInfo(totalXP(lib));
   const p = persona(finishedIn(lib, year));
   const goals = lib.goals.filter((g) => g.year === year);
@@ -34,11 +38,20 @@ export function Quests({ lib }: { lib: Library }) {
       </div>
 
       <div className="between" style={{ marginTop: 20 }}>
-        <h2 className="h2">{year} quests</h2>
-        <button className="btn small" onClick={() => setAdding(true)}>+ New quest</button>
+        <div className="row" style={{ gap: 8 }}>
+          <h2 className="h2">{year} quests</h2>
+          <YearPicker years={years} value={year} onChange={setYear} />
+        </div>
+        {year >= thisYear && <button className="btn small" onClick={() => setAdding(true)}>+ New quest</button>}
       </div>
       <div className="stack" style={{ marginTop: 10 }}>
-        {goals.length === 0 && <button className="empty" style={{ background: 'none' }} onClick={() => setAdding(true)}>Set a goal for the year, like 24 books or 50 movies.</button>}
+        {goals.length === 0 && year === thisYear && lastYearGoals.length > 0 && (
+          <button className="btn solid block" onClick={() => db.goals.bulkAdd(lastYearGoals.map(({ id: _id, ...g }) => ({ ...g, year })))}>
+            Bring back your {year - 1} quests ({lastYearGoals.length})
+          </button>
+        )}
+        {goals.length === 0 && year < thisYear && <div className="empty">No quests were set in {year}.</div>}
+        {goals.length === 0 && year >= thisYear && <button className="empty" style={{ background: 'none' }} onClick={() => setAdding(true)}>Set a goal for the year, like 24 books or 50 movies.</button>}
         {goals.map((g) => {
           const pace = goalPace(lib, g);
           const color = g.mediaType === 'all' ? '#17150F' : TYPE_META[g.mediaType].color;

@@ -1,8 +1,14 @@
-import { finishedIn, insightCards, monthlyFinished, persona, topGenres, type Library } from '../lib/stats';
+import { useState } from 'react';
+import { YearPicker } from '../components/YearPicker';
+import type { Nav } from '../App';
+import { reviewAvailable, yearsWithData, finishedIn, insightCards, monthlyFinished, persona, topGenres, type Library } from '../lib/stats';
 import { MEDIA_TYPES, TYPE_META } from '../types';
 
-export function Insights({ lib }: { lib: Library }) {
-  const year = new Date().getFullYear();
+export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
+  const now = new Date();
+  const years = yearsWithData(lib);
+  // Early in a new year, show last year until the new one has a few finishes.
+  const [year, setYear] = useState(() => (now.getMonth() === 0 && finishedIn(lib, now.getFullYear()).length < 3 && years.includes(now.getFullYear() - 1) ? now.getFullYear() - 1 : now.getFullYear()));
   const done = finishedIn(lib, year);
   const p = persona(done);
   const months = monthlyFinished(lib, year);
@@ -14,7 +20,13 @@ export function Insights({ lib }: { lib: Library }) {
 
   return (
     <div className="screen">
-      <span className="eyebrow">What your {year} says</span>
+      <div className="between">
+        <span className="eyebrow">What your {year} says</span>
+        <YearPicker years={years} value={year} onChange={setYear} />
+      </div>
+      {reviewAvailable(year) && (
+        <button className="btn solid block" style={{ marginTop: 12 }} onClick={() => nav.review(year)}>Play your {year} in review</button>
+      )}
       <div style={{ marginTop: 12, padding: 18, borderRadius: 20, background: 'var(--tv)', color: '#fff' }} className="stack">
         <span className="eyebrow" style={{ color: '#BFD3F2' }}>Your {year} persona</span>
         <h1 className="serif" style={{ fontSize: 38, lineHeight: 1 }}>{p.title}</h1>

@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import { getSetting } from '../db';
 import { logProgress } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
-import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, xpPerUnitLabel, type Library } from '../lib/stats';
+import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, xpPerUnitLabel, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
+import { YearPicker } from '../components/YearPicker';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
 import { TYPE_META } from '../types';
 import type { Nav } from '../App';
 
 export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
-  const year = new Date().getFullYear();
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const years = yearsWithData(lib);
   const xp = levelInfo(totalXP(lib));
   const st = streak(lib);
   const active = join(lib)
@@ -54,10 +57,19 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
         </div>
       </div>
 
-      <h1 className="h-display" style={{ marginTop: 14 }}>
-        Your {year},<br />
-        <span className="italic">in color.</span>
-      </h1>
+      <div className="between" style={{ marginTop: 14, alignItems: 'flex-end' }}>
+        <h1 className="h-display">
+          Your {year},<br />
+          <span className="italic">in color.</span>
+        </h1>
+        <YearPicker years={years} value={year} onChange={setYear} />
+      </div>
+      {reviewAvailable(year) && (
+        <button className="card row" onClick={() => nav.review(year)} style={{ marginTop: 12, width: '100%', border: 0, background: 'var(--ink)', color: 'var(--bg)', textAlign: 'left' }}>
+          <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Your {year} in review is ready</span>
+          <span className="pill" style={{ background: 'var(--lime)', color: '#17150F' }}>Play</span>
+        </button>
+      )}
 
       <div style={{ marginTop: 14 }}>
         <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} />

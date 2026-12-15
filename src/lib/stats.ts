@@ -197,8 +197,13 @@ export function badges(lib: Library): Badge[] {
     }
     return Math.max(0, ...[...m.values()].map((s) => s.size));
   })();
-  const thisYear = new Date().getFullYear();
-  const monthsThisYear = new Set(done.filter((e) => yearOf(e.finishedOn) === thisYear).map((e) => e.finishedOn!.slice(5, 7))).size;
+  // best single year: months with a finish
+  const monthsByYear = new Map<number, Set<string>>();
+  for (const e of done) {
+    const y = yearOf(e.finishedOn);
+    monthsByYear.set(y, (monthsByYear.get(y) ?? new Set()).add(e.finishedOn!.slice(5, 7)));
+  }
+  const monthsThisYear = Math.max(0, ...[...monthsByYear.values()].map((m) => m.size));
   const p = (v: number, n: number) => Math.min(1, v / n);
   const B = (id: string, name: string, short: string, desc: string, color: string, progress: number): Badge => ({ id, name, short, desc, color, progress });
   return [
@@ -320,4 +325,87 @@ export function topGenres(lib: Library, year: number, n = 6) {
     .map(([g, v]) => ({ genre: g, count: v.n, avg: v.r.length ? v.r.reduce((a, b) => a + b, 0) / v.r.length : undefined }))
     .sort((a, b) => b.count - a.count)
     .slice(0, n);
+}
+
+/* ---------------- Years ---------------- */
+
+/** Every year with something in it, newest first. Always includes the current year. */
+export function yearsWithData(lib: Library, now = new Date()): number[] {
+  const ys = new Set<number>([now.getFullYear()]);
+  for (const e of lib.entries) if (e.finishedOn) ys.add(yearOf(e.finishedOn));
+  for (const e of lib.events) ys.add(yearOf(e.date));
+  for (const g of lib.goals) ys.add(g.year);
+  return [...ys].filter((y) => Number.isFinite(y) && y > 1900).sort((a, b) => b - a);
+}
+
+/** The review for a year opens on its last day and stays available after. */
+export function reviewAvailable(year: number, now = new Date()) {
+  return now.getFullYear() > year || (now.getFullYear() === year && now.getMonth() === 11 && now.getDate() === 31);
+}
+
+/* ---------------- Year in review ---------------- */
+
+export function yearReview(lib: Library, year: number) {
+  const done = finishedIn(lib, year);
+  const counts = Object.fromEntries((['book', 'tv', 'movie', 'game'] as MediaType[]).map((t) => [t, done.filter((e) => e.item.type === t).length])) as Record<MediaType, number>;
+  const evs = lib.events.filter((e) => yearOf(e.date) === year && e.kind === 'progress');
+  const entryById = new Map(lib.entries.map((e) => [e.id, e]));
+  let pages = 0;
+  let listenMin = 0;
+  for (const ev of evs.filter((e) => e.itemType === 'book')) {
+    const en = entryById.get(ev.entryId);
+    if (!en) continue;
+    if (isAudio(en)) listenMin += (ev.amount / 100) * (en.audioMinutes ?? 0);
+    else pages += (ev.amount / 100) * (lib.items.get(en.itemId)?.length ?? 0);
+  }
+  const gameHours = evs.filter((e) => e.itemType === 'game').reduce((s, e) => s + e.amount, 0);
+  const episodes = evs.filter((e) => e.itemType === 'tv').reduce((s, e) => s + e.amount, 0);
+  const movieHours = done.filter((e) => e.item.type === 'movie').reduce((s, e) => s + (e.item.length ?? 110), 0) / 60;
+
+  const months = monthlyFinished(lib, year).map((m) => m.book + m.tv + m.movie + m.game);
+  const busiest = months.reduce((best, n, i) => (n > months[best] ? i : best), 0);
+
+  // activity within this year only
+  const days = [...activeDays(lib)].filter((d) => yearOf(d) === year).sort();
+  let longest = 0;
+  let run = 0;
+  let prev: number | null = null;
+  for (const d of days) {
+    const t = new Date(d + 'T12:00:00').getTime();
+    run = prev !== null && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = t;
+  }
+  const wd = top(tally(days.map((d) => new Date(d + 'T12:00:00').getDay())));
+
+  const picks = done
+    .filter((e) => e.rating || e.favorite)
+    .sort((a, b) => (b.rating ?? 0) + (b.favorite ? 0.25 : 0) - ((a.rating ?? 0) + (a.favorite ? 0.25 : 0)))
+    .slice(0, 5);
+
+  const quests = lib.goals.filter((g) => g.year === year).map((g) => ({ goal: g, value: goalValue(lib, g), hit: goalValue(lib, g) >= g.target }));
+  const xp = lib.events.filter((e) => yearOf(e.date) === year).reduce((s, e) => s + eventXP(e), 0);
+  const first = [...done].sort((a, b) => a.finishedOn!.localeCompare(b.finishedOn!))[0];
+
+  return {
+    year,
+    total: done.length,
+    counts,
+    pages: Math.round(pages),
+    listenHours: Math.round(listenMin / 60),
+    gameHours: Math.round(gameHours),
+    episodes: Math.round(episodes),
+    movieHours: Math.round(movieHours),
+    months,
+    busiest: months[busiest] > 0 ? busiest : undefined,
+    activeDays: days.length,
+    longest,
+    weekday: wd ? DAYS[wd[0]] : undefined,
+    picks,
+    genres: topGenres(lib, year, 5),
+    quests,
+    persona: persona(done),
+    xp,
+    first,
+  };
 }

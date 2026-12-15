@@ -10,6 +10,9 @@ import { Insights } from './screens/Insights';
 import { Add } from './screens/Add';
 import { Settings } from './screens/Settings';
 import { EntrySheet } from './screens/EntrySheet';
+import { Review } from './screens/Review';
+import { finishedIn } from './lib/stats';
+import { getSetting, setSetting, today } from './db';
 import { FinishSheet, Keepsake, type KeepsakeInfo } from './screens/Finish';
 
 type Tab = 'year' | 'shelf' | 'quests' | 'insights';
@@ -19,6 +22,7 @@ type Overlay =
   | { kind: 'entry'; id: number }
   | { kind: 'finish'; id: number }
   | { kind: 'keepsake'; info: KeepsakeInfo }
+  | { kind: 'review'; year: number }
   | null;
 
 export interface Nav {
@@ -28,6 +32,7 @@ export interface Nav {
   entry: (id: number) => void;
   finish: (id: number) => void;
   keepsake: (info: KeepsakeInfo) => void;
+  review: (year: number) => void;
   close: () => void;
 }
 
@@ -68,17 +73,43 @@ export default function App() {
     entry: (id) => setOverlay({ kind: 'entry', id }),
     finish: (id) => setOverlay({ kind: 'finish', id }),
     keepsake: (info) => setOverlay({ kind: 'keepsake', info }),
+    review: (year) => setOverlay({ kind: 'review', year }),
     close: () => setOverlay(null),
   };
+
+  // Re-render when the date changes (the app can stay open past midnight, or across New Year).
+  const [day, setDay] = useState(today());
+  useEffect(() => {
+    const check = () => setDay(today());
+    const t = setInterval(check, 60_000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check); };
+  }, []);
+
+  // The year in review opens by itself once: on Dec 31, or in January if it was missed.
+  const loaded = !!lib;
+  useEffect(() => {
+    if (!lib) return;
+    const now = new Date();
+    const y = now.getMonth() === 11 && now.getDate() === 31 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : undefined;
+    if (y === undefined || finishedIn(lib, y).length === 0) return;
+    getSetting(`reviewSeen-${y}`).then((seen) => {
+      if (!seen) {
+        setSetting(`reviewSeen-${y}`, new Date().toISOString());
+        setOverlay((o) => o ?? { kind: 'review', year: y });
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, day]);
 
   if (!lib) return null;
 
   return (
     <div className="app">
-      {tab === 'year' && <Home lib={lib} nav={nav} />}
-      {tab === 'shelf' && <Shelf lib={lib} nav={nav} />}
-      {tab === 'quests' && <Quests lib={lib} />}
-      {tab === 'insights' && <Insights lib={lib} />}
+      {tab === 'year' && <Home key={day} lib={lib} nav={nav} />}
+      {tab === 'shelf' && <Shelf key={day} lib={lib} nav={nav} />}
+      {tab === 'quests' && <Quests key={day} lib={lib} />}
+      {tab === 'insights' && <Insights key={day} lib={lib} nav={nav} />}
       <nav className="tabbar">
         {TABS.slice(0, 2).map((t) => (
           <button key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => nav.tab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
@@ -101,6 +132,7 @@ export default function App() {
       {overlay?.kind === 'entry' && <EntrySheet key={overlay.id} entryId={overlay.id} lib={lib} nav={nav} />}
       {overlay?.kind === 'finish' && <FinishSheet key={overlay.id} entryId={overlay.id} lib={lib} nav={nav} />}
       {overlay?.kind === 'keepsake' && <Keepsake info={overlay.info} lib={lib} nav={nav} />}
+      {overlay?.kind === 'review' && <Review lib={lib} year={overlay.year} onClose={nav.close} />}
       <Toaster />
     </div>
   );

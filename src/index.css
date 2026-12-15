@@ -81,3 +81,4 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 /* iOS zooms into any field with text smaller than 16px, so fields stay at 16px. */
 input, select, textarea, input.chip, select.chip { font-size: 16px; }
 .chips.scroll::-webkit-scrollbar { display: none; }
+@keyframes rise { from { transform: translateY(18px); opacity: 0; } }
