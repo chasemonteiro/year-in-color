@@ -3,6 +3,7 @@ import { getSetting, setSetting } from '../db';
 import { logProgress } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
+import { dueRecap, hasRecap, monthName } from '../lib/recap';
 import { YearPicker } from '../components/YearPicker';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
@@ -21,6 +22,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const counts = { book: 0, tv: 0, movie: 0, game: 0 };
   for (const e of finishedIn(lib, year)) counts[e.item.type]++;
   const markers = monthMarkers(lib, year);
+  const recap = dueRecap();
   const [backupDue, setBackupDue] = useState(false);
   useEffect(() => {
     // A weekly, dismissable nudge. Settings can turn it off.
@@ -66,6 +68,13 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
         <button className="card row" onClick={() => nav.review(year)} style={{ marginTop: 12, width: '100%', border: 0, background: 'var(--ink)', color: 'var(--bg)', textAlign: 'left' }}>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Your {year} in review is ready</span>
           <span className="pill" style={{ background: 'var(--lime)', color: 'var(--ink)' }}>Play</span>
+        </button>
+      )}
+
+      {year === thisYear && recap && hasRecap(lib, recap) && (
+        <button className="card row" onClick={() => nav.recap(recap)} style={{ marginTop: 12, width: '100%', textAlign: 'left' }}>
+          <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Your {monthName(recap)} recap is ready</span>
+          <span className="pill dark">Play</span>
         </button>
       )}
 

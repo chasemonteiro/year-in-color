@@ -90,4 +90,6 @@ export const TYPE_META: Record<MediaType, { label: string; plural: string; color
   game: { label: 'Game', plural: 'Games', color: 'var(--game)', unit: 'hour', unitPlural: 'hours', bump: '+ hours' },
 };
 
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 export const MEDIA_TYPES: MediaType[] = ['book', 'tv', 'movie', 'game'];

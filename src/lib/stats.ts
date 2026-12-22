@@ -349,10 +349,9 @@ export function reviewAvailable(year: number, now = new Date()) {
 
 /* ---------------- Year in review ---------------- */
 
-export function yearReview(lib: Library, year: number) {
-  const done = finishedIn(lib, year);
-  const counts = Object.fromEntries((['book', 'tv', 'movie', 'game'] as MediaType[]).map((t) => [t, done.filter((e) => e.item.type === t).length])) as Record<MediaType, number>;
-  const evs = lib.events.filter((e) => yearOf(e.date) === year && e.kind === 'progress');
+/** Time put in during a period, given as the start of its dates: "2026" or "2026-05". */
+export function timeSpent(lib: Library, period: string) {
+  const evs = lib.events.filter((e) => e.date.startsWith(period) && e.kind === 'progress');
   const entryById = new Map(lib.entries.map((e) => [e.id, e]));
   let pages = 0;
   let listenMin = 0;
@@ -364,8 +363,21 @@ export function yearReview(lib: Library, year: number) {
   }
   const gameHours = evs.filter((e) => e.itemType === 'game').reduce((s, e) => s + e.amount, 0);
   const episodes = evs.filter((e) => e.itemType === 'tv').reduce((s, e) => s + e.amount, 0);
-  const movieHours = done.filter((e) => e.item.type === 'movie').reduce((s, e) => s + (e.item.length ?? 110), 0) / 60;
+  const movieHours = join(lib).filter((e) => e.item.type === 'movie' && e.status === 'done' && e.finishedOn?.startsWith(period)).reduce((s, e) => s + (e.item.length ?? 110), 0) / 60;
+  return {
+    pages: Math.round(pages),
+    listenHours: Math.round(listenMin / 60),
+    gameHours: Math.round(gameHours),
+    episodes: Math.round(episodes),
+    movieHours: Math.round(movieHours),
+  };
+}
+export type Time = ReturnType<typeof timeSpent>;
+export const hasTime = (t: Time) => Object.values(t).some((v) => v > 0);
 
+export function yearReview(lib: Library, year: number) {
+  const done = finishedIn(lib, year);
+  const counts = Object.fromEntries((['book', 'tv', 'movie', 'game'] as MediaType[]).map((t) => [t, done.filter((e) => e.item.type === t).length])) as Record<MediaType, number>;
   const months = monthlyFinished(lib, year).map((m) => m.book + m.tv + m.movie + m.game);
   const busiest = months.reduce((best, n, i) => (n > months[best] ? i : best), 0);
 
@@ -395,11 +407,7 @@ export function yearReview(lib: Library, year: number) {
     year,
     total: done.length,
     counts,
-    pages: Math.round(pages),
-    listenHours: Math.round(listenMin / 60),
-    gameHours: Math.round(gameHours),
-    episodes: Math.round(episodes),
-    movieHours: Math.round(movieHours),
+    time: timeSpent(lib, String(year)),
     months,
     busiest: months[busiest] > 0 ? busiest : undefined,
     activeDays: days.length,

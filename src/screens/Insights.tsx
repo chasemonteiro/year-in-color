@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { YearPicker } from '../components/YearPicker';
 import type { Nav } from '../App';
+import { monthName, recapMonths } from '../lib/recap';
 import { reviewAvailable, yearsWithData, finishedIn, insightCards, monthlyFinished, persona, topGenres, type Library } from '../lib/stats';
 import { MEDIA_TYPES, TYPE_META } from '../types';
 
@@ -16,6 +17,7 @@ export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
   const cards = insightCards(lib, year);
   const genres = topGenres(lib, year);
   const gMax = Math.max(1, ...genres.map((g) => g.count));
+  const recaps = recapMonths(lib, year);
   const counts = MEDIA_TYPES.map((t) => [t, done.filter((e) => e.item.type === t).length] as const);
 
   return (
@@ -40,6 +42,17 @@ export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
         </div>
         <div className="row" style={{ gap: 4 }}>{'JFMAMJJASOND'.split('').map((l, i) => <span key={i} style={{ flex: 1, textAlign: 'center', fontSize: 10, color: 'inherit' }}>{l}</span>)}</div>
       </div>
+
+      {recaps.length > 0 && (
+        <div className="card stack" style={{ marginTop: 12, gap: 10 }}>
+          <span style={{ fontWeight: 600 }}>Monthly recaps</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6 }}>
+            {recaps.map((m) => (
+              <button key={m} className="chip" style={{ height: 44, padding: 0 }} onClick={() => nav.recap(m)} aria-label={`Play your ${monthName(m)} recap`}>{monthName(m).slice(0, 3)}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid2" style={{ marginTop: 12, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
         {counts.map(([t, n]) => (
