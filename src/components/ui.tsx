@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useCover } from '../hooks';
 import type { Item, MediaType } from '../types';
 import { TYPE_META } from '../types';
@@ -67,7 +68,9 @@ export function Sheet({ onClose, children, label, dismissable = true }: { onClos
       document.body.style.overflow = prev;
     };
   }, []);
-  return (
+  // Rendered at the top of the page: inside a scrolling screen, iPhone Safari keeps a sheet
+  // within that screen, so the tab bar covers its bottom.
+  return createPortal(
     <div className="sheet-backdrop" onClick={dismissable ? onClose : undefined}>
       <div className="sheet" role="dialog" aria-label={label} onClick={(e) => e.stopPropagation()}>
         {dismissable ? (
@@ -81,7 +84,8 @@ export function Sheet({ onClose, children, label, dismissable = true }: { onClos
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
