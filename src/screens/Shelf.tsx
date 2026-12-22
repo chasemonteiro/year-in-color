@@ -52,7 +52,7 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
       </div>
 
       <Strip title="In progress" items={reading} nav={nav} empty="Nothing in progress. Tap + to start something." />
-      <Strip title="Up next" items={next} nav={nav} empty="Nothing queued. Add something and tap Want to save it here." />
+      <Strip title="Up next" items={next} nav={nav} empty="Nothing queued. Add something and tap Want to save it here." onPick={!q && next.length > 1 ? () => nav.pick(type) : undefined} />
 
       <section style={{ marginTop: 24 }}>
         <div className="between">
@@ -108,12 +108,15 @@ function Row({ e, onOpen }: { e: Joined; onOpen: () => void }) {
   );
 }
 
-function Strip({ title, items, nav, empty }: { title: string; items: Joined[]; nav: Nav; empty: string }) {
+function Strip({ title, items, nav, empty, onPick }: { title: string; items: Joined[]; nav: Nav; empty: string; onPick?: () => void }) {
   return (
     <section style={{ marginTop: 20 }}>
       <div className="between">
         <h2 style={{ fontSize: 17, fontWeight: 700 }}>{title}</h2>
-        <span className="muted" style={{ fontSize: 12 }}>{items.length || ''}</span>
+        <span className="row" style={{ gap: 10 }}>
+          <span className="muted" style={{ fontSize: 12 }}>{items.length || ''}</span>
+          {onPick && <button className="btn small" onClick={onPick}>Pick for me</button>}
+        </span>
       </div>
       {items.length === 0 ? (
         <button className="muted" onClick={nav.add} style={{ marginTop: 8, fontSize: 13, border: '1px dashed var(--line)', borderRadius: 12, padding: '12px 14px', background: 'none', width: '100%', textAlign: 'left' }}>

@@ -5,6 +5,8 @@ A private, offline-first iPhone web app for tracking the books, TV, movies and g
 - **Year poster:** every day you log something lights up in that media's color.
 - **Levels, XP, streaks, quests and badges:** progress earns XP; yearly goals are quests with pace tracking.
 - **Keepsakes:** finishing something prints a ticket with your grade, genre and dates.
+- **Pick for me:** suggests something from Up next by the time you have, your mood and the genres you rate highest.
+- **Monthly recap:** last month in four quick slides at the start of each month, with how your quests are pacing.
 - **Insights:** your yearly persona, genre mix, best-rated genres and habit quirks.
 
 All data lives on the phone in IndexedDB. Nothing is sent anywhere except optional search lookups
