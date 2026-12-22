@@ -12,6 +12,7 @@ export async function exportJSON() {
     entries: await db.entries.toArray(),
     events: await db.events.toArray(),
     goals: await db.goals.toArray(),
+    reflections: await db.reflections.toArray(),
   };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   await saveFile(blob, `media-tracker-backup-${today()}.json`);
@@ -21,12 +22,17 @@ export async function exportJSON() {
 export async function importJSON(file: File) {
   const data = JSON.parse(await file.text());
   if (data.app !== 'media-tracker') throw new Error('This file is not a Media Tracker backup.');
-  await db.transaction('rw', [db.items, db.entries, db.events, db.goals, db.covers], async () => {
+  await db.transaction('rw', [db.items, db.entries, db.events, db.goals, db.covers, db.reflections], async () => {
     await Promise.all([db.items.clear(), db.entries.clear(), db.events.clear(), db.goals.clear(), db.covers.clear()]);
     await db.items.bulkAdd(data.items);
     await db.entries.bulkAdd(data.entries);
     await db.events.bulkAdd(data.events);
     await db.goals.bulkAdd(data.goals);
+    // Backups from before reflections existed don't mention them, so leave any on the phone alone.
+    if (data.reflections) {
+      await db.reflections.clear();
+      await db.reflections.bulkAdd(data.reflections);
+    }
   });
   // Re-download covers in the background.
   for (const it of data.items) if (it.coverUrl) cacheCover(it.id, it.coverUrl);

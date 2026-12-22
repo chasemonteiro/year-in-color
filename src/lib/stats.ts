@@ -164,6 +164,10 @@ export function goalPace(lib: Library, g: Goal, now = new Date()) {
     const perWeek = ((g.target - value) / daysLeft) * 7;
     note = perWeek >= 1 ? `~${Math.ceil(perWeek)}${unit} a week to make it` : `Projected: ${Math.round(projected).toLocaleString()}`;
   }
+  if (g.year > now.getFullYear()) {
+    label = 'Up next';
+    note = `Starts January 1, ${g.year}`;
+  }
   return { value, expected, status, label, note, frac, pct: Math.min(1, value / g.target) };
 }
 
@@ -329,13 +333,13 @@ export function topGenres(lib: Library, year: number, n = 6) {
 
 /* ---------------- Years ---------------- */
 
-/** Every year with something in it, newest first. Always includes the current year. */
+/** Every year with something in it, newest first. Always includes the current year, never a future one. */
 export function yearsWithData(lib: Library, now = new Date()): number[] {
   const ys = new Set<number>([now.getFullYear()]);
   for (const e of lib.entries) if (e.finishedOn) ys.add(yearOf(e.finishedOn));
   for (const e of lib.events) ys.add(yearOf(e.date));
   for (const g of lib.goals) ys.add(g.year);
-  return [...ys].filter((y) => Number.isFinite(y) && y > 1900).sort((a, b) => b - a);
+  return [...ys].filter((y) => Number.isFinite(y) && y > 1900 && y <= now.getFullYear()).sort((a, b) => b - a);
 }
 
 /** The review for a year opens on its last day and stays available after. */
