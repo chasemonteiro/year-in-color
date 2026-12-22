@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { YearPicker } from '../components/YearPicker';
 import { yearsWithData, badges, finishedIn, goalPace, levelInfo, persona, totalXP, type Library } from '../lib/stats';
+import { goalTitle } from '../lib/goals';
 import { Sheet } from '../components/ui';
 import { MEDIA_TYPES, TYPE_META, type Goal, type GoalMetric, type MediaType } from '../types';
 
@@ -15,7 +17,10 @@ const STATUS_STYLE = {
 export function Quests({ lib }: { lib: Library }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
-  const years = yearsWithData(lib);
+  // Next year shows up here once it has goals (set at the end of the year in review).
+  const upcoming = [...new Set(lib.goals.map((g) => g.year))].filter((y) => y > thisYear).sort((a, b) => b - a);
+  const years = [...upcoming, ...yearsWithData(lib)];
+  const intention = useLiveQuery(() => db.reflections.get(year - 1), [year])?.intention;
   const lastYearGoals = lib.goals.filter((g) => g.year === year - 1);
   const lvl = levelInfo(totalXP(lib));
   const p = persona(finishedIn(lib, year));
@@ -44,6 +49,7 @@ export function Quests({ lib }: { lib: Library }) {
         </div>
         {year >= thisYear && <button className="btn small" onClick={() => setAdding(true)}>+ New quest</button>}
       </div>
+      {intention && <p className="serif italic" style={{ fontSize: 19, lineHeight: 1.25, margin: '6px 0 0' }}>More of: {intention}</p>}
       <div className="stack" style={{ marginTop: 10 }}>
         {goals.length === 0 && year === thisYear && lastYearGoals.length > 0 && (
           <button className="btn solid block" onClick={() => db.goals.bulkAdd(lastYearGoals.map(({ id: _id, ...g }) => ({ ...g, year })))}>
@@ -110,16 +116,14 @@ const METRICS: { m: GoalMetric; label: string; types: (MediaType | 'all')[] }[] 
   { m: 'months', label: 'Finish one every month', types: ['all', ...MEDIA_TYPES] },
 ];
 
-function GoalForm({ goal, year, onClose }: { goal: Goal | null; year: number; onClose: () => void }) {
+export function GoalForm({ goal, year, onClose }: { goal: Goal | null; year: number; onClose: () => void }) {
   const [metric, setMetric] = useState<GoalMetric>(goal?.metric ?? 'count');
   const [type, setType] = useState<MediaType | 'all'>(goal?.mediaType ?? 'book');
   const [target, setTarget] = useState(String(goal?.target ?? (metric === 'months' ? 12 : 24)));
   const allowed = METRICS.find((x) => x.m === metric)!.types;
   const t = allowed.includes(type) ? type : allowed[0];
   const n = Number(target);
-  const typeWord = t === 'all' ? 'things' : TYPE_META[t].plural.toLowerCase();
-  const title =
-    metric === 'count' ? `Finish ${n} ${t === 'tv' ? 'TV seasons' : typeWord}` : metric === 'months' ? `Finish ${t === 'all' ? 'something' : `a ${TYPE_META[t].label.toLowerCase()}`} every month` : metric === 'pages' ? `Read ${n.toLocaleString()} pages` : metric === 'episodes' ? `Watch ${n} episodes` : `Play ${n} hours`;
+  const title = goalTitle(metric, t, n);
   const save = async () => {
     const g: Goal = { year, metric, mediaType: t, target: metric === 'months' ? 12 : n, title };
     if (goal?.id) await db.goals.update(goal.id, g);

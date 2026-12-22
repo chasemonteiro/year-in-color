@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { dayColors, monthMarkers, yearReview, type Library } from '../lib/stats';
 import { Cover, Icon, Stars } from '../components/ui';
 import { YearPoster } from '../components/YearPoster';
+import { LookingAhead, LookingBack } from './YearAhead';
+import { GoalForm } from './Quests';
 import { MEDIA_TYPES, TYPE_META } from '../types';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -11,23 +13,27 @@ interface Slide {
   bg: string;
   fg?: string;
   body: ReactNode;
+  /** Has fields or buttons: scrolls, and taps don't turn the page. */
+  interactive?: boolean;
 }
 
 /** Full-screen, tap-through story of a year. Tap right to go on, left to go back. */
 export function Review({ lib, year, onClose }: { lib: Library; year: number; onClose: () => void }) {
   const r = yearReview(lib, year);
   const [i, setI] = useState(0);
-  const slides = buildSlides(lib, r);
+  const [addingGoal, setAddingGoal] = useState(false);
+  const slides = buildSlides(lib, r, () => setAddingGoal(true));
   const last = slides.length - 1;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (addingGoal || (e.target instanceof Element && e.target.closest('input, textarea'))) return;
       if (e.key === 'ArrowRight') setI((v) => Math.min(last, v + 1));
       if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1));
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [last, onClose]);
+  }, [last, onClose, addingGoal]);
   const s = slides[i];
   const tap = (e: React.MouseEvent) => {
     const x = e.clientX / window.innerWidth;
@@ -48,7 +54,7 @@ export function Review({ lib, year, onClose }: { lib: Library; year: number; onC
           <Icon name="close" />
         </button>
       </div>
-      <div key={i} onClick={tap} style={{ flex: 1, padding: '10px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center', animation: 'rise .45s ease both', overflow: 'hidden' }}>
+      <div key={i} onClick={s.interactive ? undefined : tap} style={{ flex: 1, minHeight: 0, animation: 'rise .45s ease both', ...(s.interactive ? { padding: '22px 22px 16px', overflowY: 'auto', overscrollBehavior: 'contain' } : { padding: '10px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center', overflow: 'hidden' }) }}>
         {s.body}
       </div>
       <div className="between" style={{ padding: '0 22px' }}>
@@ -59,6 +65,7 @@ export function Review({ lib, year, onClose }: { lib: Library; year: number; onC
           <button onClick={onClose} className="btn" style={{ background: 'var(--lime)', color: '#17150F', border: 0 }}>Onward to {year + 1}</button>
         )}
       </div>
+      {addingGoal && <GoalForm goal={null} year={year + 1} onClose={() => setAddingGoal(false)} />}
     </div>
   );
 }
@@ -66,11 +73,13 @@ export function Review({ lib, year, onClose }: { lib: Library; year: number; onC
 const Big = ({ children, size = 96 }: { children: ReactNode; size?: number }) => <div className="serif" style={{ fontSize: size, lineHeight: 0.9 }}>{children}</div>;
 const Line = ({ children, o = 0.85 }: { children: ReactNode; o?: number }) => <p style={{ fontSize: 17, lineHeight: 1.4, margin: '14px 0 0', opacity: o }}>{children}</p>;
 
-function buildSlides(lib: Library, r: ReturnType<typeof yearReview>): Slide[] {
+function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoal: () => void): Slide[] {
   const out: Slide[] = [];
+  // Goals only make sense while the following year is still ahead or under way.
+  const ahead: Slide[] = r.year + 1 >= new Date().getFullYear() ? [{ bg: '#17150F', interactive: true, body: <LookingAhead lib={lib} year={r.year} onCustom={onCustomGoal} /> }] : [];
   if (r.total === 0) {
     out.push({ bg: '#17150F', body: <><Big size={64}>{r.year}</Big><Line>Nothing finished this year, so there's not much to review. A fresh poster starts now.</Line></> });
-    return out;
+    return [...out, ...ahead];
   }
   out.push({
     bg: '#17150F',
@@ -234,5 +243,6 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>): Slide[] {
       </>
     ),
   });
-  return out;
+  out.push({ bg: '#1B4F9C', interactive: true, body: <LookingBack year={r.year} favorite={r.picks[0]?.item.title} /> });
+  return [...out, ...ahead];
 }

@@ -64,6 +64,15 @@ export interface Goal {
   title: string;
 }
 
+/** What you wrote at the end of a year. */
+export interface Reflection {
+  year: number;
+  /** What you'll remember from `year`. */
+  highlight: string;
+  /** What you want more of in the year after. */
+  intention: string;
+}
+
 export interface Cover {
   itemId: number;
   blob: Blob;
