@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Big, Line, PickRow, Story, TimeSpent, type Slide } from '../components/Story';
+import { BadgeList, Big, Line, PickRow, Story, TimeSpent, type Slide } from '../components/Story';
 import { Legend } from '../components/YearPoster';
 import { setSetting } from '../db';
 import { monthName, monthRecap, shiftMonth } from '../lib/recap';
@@ -8,7 +8,7 @@ import { TYPE_META, type MediaType } from '../types';
 
 const LISTED = 5;
 
-/** A short, tap-through look at one month ("YYYY-MM"), ending with how the quests are pacing. */
+/** A short, tap-through look at one month ("YYYY-MM"), ending with how the yearly goals are pacing. */
 export function Recap({ lib, month, onClose }: { lib: Library; month: string; onClose: () => void }) {
   useEffect(() => {
     setSetting(`recapSeen-${month}`, new Date().toISOString());
@@ -48,20 +48,27 @@ export function Recap({ lib, month, onClose }: { lib: Library; month: string; on
       ),
     });
   if (hasTime(r.time)) slides.push({ bg: 'var(--tv)', body: <TimeSpent time={r.time} /> });
-  if (r.quests.length) {
-    const good = r.quests.filter((q) => q.status !== 'behind').length;
+  if (r.badges.length)
+    slides.push({
+      bg: 'var(--bg)',
+      fg: 'var(--block)',
+      interactive: r.badges.length > 6,
+      body: <BadgeList title="Badges earned" badges={r.badges} />,
+    });
+  if (r.goals.length) {
+    const good = r.goals.filter((q) => q.status !== 'behind').length;
     const over = r.month === 11;
     slides.push({
       bg: 'var(--block)',
       // A long list scrolls.
-      interactive: r.quests.length > 4,
+      interactive: r.goals.length > 4,
       body: (
         <>
-          <span className="eyebrow" style={{ color: 'var(--lime)' }}>Quests at the end of {r.name}</span>
-          <Big size={64}>{over ? r.quests.filter((q) => q.status === 'done').length : good} of {r.quests.length}</Big>
-          <Line>{over ? 'complete.' : good === r.quests.length ? 'on track. Keep it up.' : `on track. There's still time to catch up.`}</Line>
+          <span className="eyebrow" style={{ color: 'var(--lime)' }}>Goals at the end of {r.name}</span>
+          <Big size={64}>{over ? r.goals.filter((q) => q.status === 'done').length : good} of {r.goals.length}</Big>
+          <Line>{over ? 'complete.' : good === r.goals.length ? 'on track. Keep it up.' : `on track. There's still time to catch up.`}</Line>
           <div className="stack" style={{ gap: 18, marginTop: 22 }}>
-            {r.quests.map((q) => (
+            {r.goals.map((q) => (
               <div key={q.goal.id} className="stack" style={{ gap: 7 }}>
                 <div className="between">
                   <span style={{ fontSize: 16, fontWeight: 600 }}>{q.goal.title}</span>

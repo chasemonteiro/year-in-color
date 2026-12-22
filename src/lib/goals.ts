@@ -36,8 +36,8 @@ export interface GoalIdea extends GoalKind {
 }
 
 /**
- * Goals to offer for the year after `year`: that year's quests first, then a finish count for each
- * media type without one. A quest that was beaten is offered at the level actually reached.
+ * Goals to offer for the year after `year`: that year's goals first, then a finish count for each
+ * media type without one. One that was beaten is offered at the level actually reached.
  */
 export function goalIdeas(lib: Library, year: number): GoalIdea[] {
   const ideas: GoalIdea[] = [];

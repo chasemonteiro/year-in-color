@@ -1,5 +1,6 @@
 import { toISODate } from '../db';
 import { MONTHS, type Goal, type MediaType } from '../types';
+import { badgesIn } from './quests';
 import { activeDays, dayColors, finishedIn, goalPace, goalValue, timeSpent, type Library } from './stats';
 
 /** Months are written "YYYY-MM", the start of every date in them. */
@@ -22,7 +23,7 @@ export function dueRecap(now = new Date()): string | undefined {
 const finishedInMonth = (lib: Library, month: string) => finishedIn(lib, parts(month)[0]).filter((e) => e.finishedOn!.startsWith(month));
 const wasActive = (lib: Library, month: string) => lib.events.some((e) => e.date.startsWith(month) && e.amount > 0) || finishedInMonth(lib, month).length > 0;
 
-/** Worth opening: something happened that month, or there are quests to catch up on. */
+/** Worth opening: something happened that month, or there are goals to catch up on. */
 export const hasRecap = (lib: Library, month: string) => wasActive(lib, month) || lib.goals.some((g) => g.year === parts(month)[0]);
 
 /** Every month of a year that's over and had something in it. */
@@ -42,16 +43,16 @@ function asOf(lib: Library, month: string): Library {
   };
 }
 
-function questPace(then: Library, before: Library, g: Goal, month: string) {
+function pacing(then: Library, before: Library, g: Goal, month: string) {
   const [y, m] = parts(month);
   const pace = goalPace(then, g, new Date(y, m + 1, 1));
   const monthsLeft = 11 - m;
   if (g.metric === 'months') {
     const missed = m + 1 - pace.value;
-    return { goal: g, ...pace, status: pace.status === 'done' ? pace.status : missed > 0 ? ('behind' as const) : ('on' as const), label: pace.status === 'done' ? 'Cleared' : missed > 0 ? `Missed ${missed}` : 'On pace', gained: 0, note: '' };
+    return { goal: g, ...pace, status: pace.status === 'done' ? pace.status : missed > 0 ? ('behind' as const) : ('on' as const), label: pace.status === 'done' ? 'Done' : missed > 0 ? `Missed ${missed}` : 'On pace', gained: 0, note: '' };
   }
   const off = Math.max(1, Math.round(Math.abs(pace.value - pace.expected))).toLocaleString();
-  const label = pace.status === 'done' ? 'Cleared' : !monthsLeft ? `${Math.ceil(g.target - pace.value).toLocaleString()} short` : pace.status === 'on' ? 'On pace' : `${off} ${pace.status}`;
+  const label = pace.status === 'done' ? 'Done' : !monthsLeft ? `${Math.ceil(g.target - pace.value).toLocaleString()} short` : pace.status === 'on' ? 'On pace' : `${off} ${pace.status}`;
   return {
     goal: g,
     ...pace,
@@ -78,6 +79,7 @@ export function monthRecap(lib: Library, month: string) {
     activeDays: [...activeDays(lib)].filter((d) => d.startsWith(month)).length,
     colors: dayColors(lib, year),
     time: timeSpent(lib, month),
-    quests: lib.goals.filter((g) => g.year === year).map((g) => questPace(then, before, g, month)),
+    badges: badgesIn(lib, month),
+    goals: lib.goals.filter((g) => g.year === year).map((g) => pacing(then, before, g, month)),
   };
 }

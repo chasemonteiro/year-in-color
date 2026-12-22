@@ -13,6 +13,7 @@ export async function exportJSON() {
     events: await db.events.toArray(),
     goals: await db.goals.toArray(),
     reflections: await db.reflections.toArray(),
+    quests: await db.quests.toArray(),
   };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   await saveFile(blob, `media-tracker-backup-${today()}.json`);
@@ -22,7 +23,7 @@ export async function exportJSON() {
 export async function importJSON(file: File) {
   const data = JSON.parse(await file.text());
   if (data.app !== 'media-tracker') throw new Error('This file is not a Media Tracker backup.');
-  await db.transaction('rw', [db.items, db.entries, db.events, db.goals, db.covers, db.reflections], async () => {
+  await db.transaction('rw', [db.items, db.entries, db.events, db.goals, db.covers, db.reflections, db.quests, db.settings], async () => {
     await Promise.all([db.items.clear(), db.entries.clear(), db.events.clear(), db.goals.clear(), db.covers.clear()]);
     await db.items.bulkAdd(data.items);
     await db.entries.bulkAdd(data.entries);
@@ -33,6 +34,11 @@ export async function importJSON(file: File) {
       await db.reflections.clear();
       await db.reflections.bulkAdd(data.reflections);
     }
+    // Quests point at entries, so the ones on the phone can't outlive them. A backup from before
+    // the quest board starts one fresh, with badges worked out from its history.
+    await db.quests.clear();
+    if (data.quests) await db.quests.bulkAdd(data.quests);
+    else await db.settings.delete('questsStarted');
   });
   // Re-download covers in the background.
   for (const it of data.items) if (it.coverUrl) cacheCover(it.id, it.coverUrl);

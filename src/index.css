@@ -18,7 +18,7 @@
   /* Text on the media colors */
   --on: #FFFBF5;
   --onbook: #26307F;
-  /* Solid ink blocks: buttons, the level card, the keepsake screen */
+  /* Solid ink blocks: buttons, the keepsake and quest cleared screens */
   --block: #26307F;
   --blockink: #FCEFE3;
   --blockmuted: #C9CDF0;
@@ -50,8 +50,6 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .italic { font-style: italic; }
 .plain { border: 0; background: none; padding: 0; }
 .paper { background: var(--bg) var(--grain) 0 0 / 80px; }
-.level-ring { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; }
-.level-ring b { width: 27px; height: 27px; border-radius: 999px; background: var(--bg); display: grid; place-items: center; font-size: 13px; }
 .muted { color: var(--muted); }
 /* The grain is here, not on body: the installed iPhone app showed body's background without its image. */
 .app { background: var(--bg) var(--grain) 0 0 / 80px; height: 100%; height: 100dvh; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; position: relative; }
@@ -92,6 +90,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes print { from { transform: translateY(-60px) rotate(-3deg); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(-3deg); } }
+@keyframes stamp { from { transform: scale(1.7) rotate(8deg); opacity: 0; } to { transform: rotate(-5deg); } }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .cover { border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cover.made { position: relative; }
@@ -102,8 +101,6 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .empty { text-align: center; padding: 28px 12px; color: var(--muted); border: 1.5px dashed var(--ink); border-radius: 16px; }
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 96px); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 50; animation: up .2s ease; white-space: nowrap; }
-.badge { width: 44px; height: 44px; border-radius: 11px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; }
-.badge > span { transform: rotate(-45deg); font-size: 11px; font-weight: 800; }
 .star { background: none; border: 0; padding: 2px; }
 
 /* iOS zooms into any field with text smaller than 16px, so fields stay at 16px. */

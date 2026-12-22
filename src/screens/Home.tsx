@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { getSetting, setSetting } from '../db';
 import { logProgress } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
-import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
+import { dayColors, monthMarkers, finishedIn, join, streak, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
+import { earnedBadges } from '../lib/quests';
+import { BadgeArt } from '../components/BadgeArt';
 import { dueRecap, hasRecap, monthName } from '../lib/recap';
 import { YearPicker } from '../components/YearPicker';
 import { Cover, Flame, Icon, toast } from '../components/ui';
@@ -14,7 +16,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const years = yearsWithData(lib);
-  const xp = levelInfo(totalXP(lib));
+  const earned = earnedBadges(lib);
   const st = streak(lib);
   const active = join(lib)
     .filter((e) => e.status === 'active')
@@ -36,7 +38,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const bump = async (e: (typeof active)[number]) => {
     if (e.item.type === 'tv') {
       await logProgress(e.id!, 1);
-      toast(`Episode ${e.progress + 1} logged · +25 XP`);
+      toast(`Episode ${e.progress + 1} logged`);
       if (e.item.length && e.progress + 1 >= e.item.length) nav.finish(e.id!);
     } else if (e.item.type === 'movie') nav.finish(e.id!);
     else nav.entry(e.id!);
@@ -45,9 +47,9 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   return (
     <div className="screen">
       <div className="between" style={{ fontSize: 14, fontWeight: 600 }}>
-        <button className="row plain" onClick={() => nav.tab('quests')} style={{ minHeight: 44 }} aria-label={`Level ${xp.level}`}>
-          <span className="level-ring" style={{ background: `conic-gradient(var(--ink) ${xp.pct * 360}deg, var(--cell) 0)` }}><b>{xp.level}</b></span>
-          Level {xp.level}
+        <button className="row plain" onClick={() => nav.tab('quests')} style={{ minHeight: 44 }}>
+          {earned[0] ? <BadgeArt kind={earned[0].kind} size={34} /> : <Icon name="quests" />}
+          {earned.length ? `${earned.length} ${earned.length === 1 ? 'badge' : 'badges'}` : 'Quests'}
         </button>
         <div className="row">
           {st.current > 0 && <span className="row" style={{ gap: 4 }}><Flame /> {st.current}-day streak</span>}

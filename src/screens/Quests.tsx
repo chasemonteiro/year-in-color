@@ -1,20 +1,95 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db';
+import { db, fmtFinish } from '../db';
 import { YearPicker } from '../components/YearPicker';
-import { yearsWithData, badges, finishedIn, goalPace, levelInfo, persona, totalXP, type Library } from '../lib/stats';
+import { badgeName, earnedBadges, openQuests, SLOT_LABEL, swapQuest, type QuestText } from '../lib/quests';
+import { yearsWithData, goalPace, type Library } from '../lib/stats';
 import { goalTitle } from '../lib/goals';
-import { Sheet } from '../components/ui';
-import { MEDIA_TYPES, TYPE_META, type Goal, type GoalMetric, type MediaType } from '../types';
+import { BadgeArt } from '../components/BadgeArt';
+import { Icon, Sheet } from '../components/ui';
+import type { Nav } from '../App';
+import { MEDIA_TYPES, MONTHS, TYPE_META, type Goal, type GoalMetric, type MediaType, type Quest } from '../types';
 
-const STATUS_STYLE = {
-  ahead: { background: 'var(--line)', color: 'var(--ink)' },
-  on: { background: 'var(--line)', color: 'var(--ink)' },
-  behind: { background: 'var(--warn)', color: 'var(--ink)' },
-  done: { background: 'var(--block)', color: 'var(--lime)' },
-};
+export function Quests({ lib, nav }: { lib: Library; nav: Nav }) {
+  const [all, setAll] = useState(false);
+  return all ? <AllBadges lib={lib} nav={nav} onBack={() => setAll(false)} /> : <Board lib={lib} nav={nav} onBadges={() => setAll(true)} />;
+}
 
-export function Quests({ lib }: { lib: Library }) {
+function Board({ lib, nav, onBadges }: { lib: Library; nav: Nav; onBadges: () => void }) {
+  const quests = openQuests(lib);
+  const earned = earnedBadges(lib);
+  return (
+    <div className="screen">
+      <h1 className="display offset" style={{ fontSize: 34, lineHeight: 1 }}>Three to chase</h1>
+      <div className="stack" style={{ marginTop: 16, gap: 10 }}>
+        {quests.map(({ quest, text, canSwap }) => <QuestCard key={quest.id} quest={quest} text={text} canSwap={canSwap} nav={nav} />)}
+      </div>
+      <Goals lib={lib} />
+      <div className="between" style={{ marginTop: 26 }}>
+        <h2 className="h2">Badges</h2>
+        {earned.length > 0 && <button className="plain" style={{ minHeight: 44, fontSize: 13, fontWeight: 700, textDecoration: 'underline' }} onClick={onBadges}>See all {earned.length}</button>}
+      </div>
+      {earned.length === 0 && <p className="muted" style={{ fontSize: 14, margin: '6px 0 0' }}>Clear a quest and its badge lands here.</p>}
+      {earned.length > 0 && (
+        <button className="plain row" aria-label="See all badges" onClick={onBadges} style={{ width: '100%', gap: 10, marginTop: 4 }}>
+          {earned.slice(0, 5).map((q) => <BadgeArt key={q.id} kind={q.kind} size={58} />)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function QuestCard({ quest, text, canSwap, nav }: { quest: Quest; text: QuestText; canSwap: boolean; nav: Nav }) {
+  const body = (
+    <>
+      <BadgeArt kind={quest.kind} />
+      <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
+        <span className="muted" style={{ fontSize: 12, fontWeight: 700 }}>{SLOT_LABEL[quest.slot!]}</span>
+        <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2 }}>{text.title}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{text.note}</span>
+        {text.pct !== undefined && <span className="bar" style={{ marginTop: 6 }}><span style={{ width: `${Math.min(1, text.pct) * 100}%`, background: 'var(--ink)' }} /></span>}
+      </span>
+    </>
+  );
+  const inner = { flex: 1, minWidth: 0, gap: 12, padding: '14px 0 14px 14px', textAlign: 'left', alignItems: 'flex-start' } as const;
+  return (
+    <div className="card row" style={{ padding: 0, gap: 0, alignItems: 'flex-start' }}>
+      {text.open === undefined ? <div className="row" style={inner}>{body}</div> : <button className="plain row" style={inner} onClick={() => nav.entry(text.open!)}>{body}</button>}
+      <span style={{ width: 48, flexShrink: 0, padding: 2 }}>
+        {canSwap && <button className="plain" aria-label={`Swap quest: ${text.title}`} onClick={() => swapQuest(quest.id!)} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon name="swap" size={20} /></button>}
+      </span>
+    </div>
+  );
+}
+
+function AllBadges({ lib, nav, onBack }: { lib: Library; nav: Nav; onBack: () => void }) {
+  const earned = earnedBadges(lib);
+  const months = [...new Set(earned.map((q) => q.clearedOn!.slice(0, 7)))];
+  const thisYear = String(new Date().getFullYear());
+  return (
+    <div className="screen">
+      <button className="plain row" style={{ gap: 4, minHeight: 44, marginLeft: -6, fontSize: 14, fontWeight: 600 }} onClick={onBack}><Icon name="back" size={20} />Quests</button>
+      <h1 className="display offset" style={{ fontSize: 34, lineHeight: 1 }}>{earned.length} {earned.length === 1 ? 'badge' : 'badges'}</h1>
+      {months.map((m) => (
+        <section key={m} style={{ marginTop: 20 }}>
+          <h2 className="h2">{MONTHS[Number(m.slice(5)) - 1]}{m.startsWith(thisYear) ? '' : ` ${m.slice(0, 4)}`}</h2>
+          {earned.filter((q) => q.clearedOn!.startsWith(m)).map((q, i) => (
+            <button key={q.id} className="plain row" disabled={!lib.entries.some((e) => e.id === q.earnedBy)} onClick={() => nav.entry(q.earnedBy!)} style={{ width: '100%', gap: 12, padding: '11px 0', textAlign: 'left', borderTop: i ? '1.5px solid var(--line)' : 0, color: 'inherit' }}>
+              <BadgeArt kind={q.kind} size={54} />
+              <span className="stack" style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}>{badgeName(q.kind)}</span>
+                <span className="muted" style={{ fontSize: 13, lineHeight: 1.35 }}>{q.earned}</span>
+              </span>
+              <span className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fmtFinish(q.clearedOn)}</span>
+            </button>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Goals({ lib }: { lib: Library }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   // Next year shows up here once it has goals (set at the end of the year in review).
@@ -22,89 +97,51 @@ export function Quests({ lib }: { lib: Library }) {
   const years = [...upcoming, ...yearsWithData(lib)];
   const intention = useLiveQuery(() => db.reflections.get(year - 1), [year])?.intention;
   const lastYearGoals = lib.goals.filter((g) => g.year === year - 1);
-  const lvl = levelInfo(totalXP(lib));
-  const p = persona(finishedIn(lib, year));
   const goals = lib.goals.filter((g) => g.year === year);
-  const bs = badges(lib);
-  const earned = bs.filter((b) => b.progress >= 1);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Goal | null>(null);
-
   return (
-    <div className="screen">
-      <div className="dark row" style={{ padding: 16, borderRadius: 20, gap: 14 }}>
-        <div style={{ width: 60, height: 60, borderRadius: 999, border: '4px solid var(--lime)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, flexShrink: 0 }}>{lvl.level}</div>
-        <div className="stack" style={{ flex: 1, gap: 4 }}>
-          <span className="eyebrow" style={{ color: 'var(--blockmuted)' }}>Level {lvl.level} · your title</span>
-          <h1 className="display" style={{ fontSize: 20, lineHeight: 1 }}>{p.title}</h1>
-          <div className="bar" style={{ background: 'var(--blockline)' }}><span style={{ width: `${lvl.pct * 100}%`, background: 'var(--lime)' }} /></div>
-          <span style={{ fontSize: 11, color: 'var(--blockmuted)' }}>{lvl.xp.toLocaleString()} XP · {lvl.toNext.toLocaleString()} to level {lvl.level + 1}</span>
-        </div>
-      </div>
-
-      <div className="between" style={{ marginTop: 20, flexWrap: 'wrap' }}>
+    <>
+      <div className="between" style={{ marginTop: 26, flexWrap: 'wrap' }}>
         <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-          <h2 className="h2">{year} quests</h2>
+          <h2 className="h2">All year</h2>
           <YearPicker years={years} value={year} onChange={setYear} />
         </div>
-        {year >= thisYear && <button className="btn small" onClick={() => setAdding(true)}>+ New quest</button>}
+        {year >= thisYear && <button className="btn small" onClick={() => setAdding(true)}>+ Goal</button>}
       </div>
       {intention && <p className="display italic" style={{ fontSize: 14, lineHeight: 1.25, margin: '6px 0 0' }}>More of: {intention}</p>}
-      <div className="stack" style={{ marginTop: 10 }}>
+      <div className="stack" style={{ marginTop: 8, gap: 2 }}>
         {goals.length === 0 && year === thisYear && lastYearGoals.length > 0 && (
           <button className="btn solid block" onClick={() => db.goals.bulkAdd(lastYearGoals.map(({ id: _id, ...g }) => ({ ...g, year })))}>
-            Bring back your {year - 1} quests ({lastYearGoals.length})
+            Bring back your {year - 1} goals ({lastYearGoals.length})
           </button>
         )}
-        {goals.length === 0 && year < thisYear && <div className="empty">No quests were set in {year}.</div>}
-        {goals.length === 0 && year >= thisYear && <button className="empty" style={{ background: 'none' }} onClick={() => setAdding(true)}>Set a goal for the year, like 24 books or 50 movies.</button>}
+        {goals.length === 0 && year < thisYear && <div className="empty">No goals were set in {year}.</div>}
+        {goals.length === 0 && year >= thisYear && <button className="empty" style={{ background: 'none', marginTop: 6 }} onClick={() => setAdding(true)}>Set a goal for the year, like 24 books or 50 movies.</button>}
         {goals.map((g) => {
           const pace = goalPace(lib, g);
           const color = g.mediaType === 'all' ? 'var(--ink)' : TYPE_META[g.mediaType].color;
-          const cells = Math.min(g.target, 30);
-          const filled = Math.round(pace.pct * cells);
+          const started = g.year <= thisYear;
           return (
-            <button key={g.id} className="card stack" style={{ gap: 8, border: 0, textAlign: 'left' }} onClick={() => setEditing(g)}>
-              <div className="between">
+            <button key={g.id} className="plain stack" style={{ gap: 6, padding: '8px 0', textAlign: 'left' }} onClick={() => setEditing(g)}>
+              <span className="between">
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{g.title}</span>
-                <span className="pill" style={{ ...STATUS_STYLE[pace.status], fontSize: 11, padding: '3px 9px' }}>{pace.label}</span>
-              </div>
-              <div style={{ display: 'flex', gap: 2, position: 'relative' }}>
-                {Array.from({ length: cells }, (_, i) => <span key={i} style={{ flex: 1, height: 14, borderRadius: 999, background: i < filled ? color : 'var(--line)' }} />)}
-                {pace.status !== 'done' && <span style={{ position: 'absolute', top: -4, left: `${pace.frac * 100}%`, width: 2, height: 22, background: 'var(--ink)' }} />}
-              </div>
-              <div className="between muted" style={{ fontSize: 11 }}>
-                <span>{Math.round(pace.value).toLocaleString()} of {g.target.toLocaleString()}</span>
+                <span style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{started ? `${Math.round(pace.value).toLocaleString()} of ${g.target.toLocaleString()}` : pace.label}</span>
+              </span>
+              <span style={{ display: 'block', position: 'relative' }}>
+                <span className="bar" style={{ display: 'block' }}><span style={{ width: `${pace.pct * 100}%`, background: color }} /></span>
+                {pace.status !== 'done' && started && <span style={{ position: 'absolute', top: -4, left: `min(${pace.frac * 100}%, calc(100% - 2px))`, width: 2, height: 16, background: 'var(--ink)' }} />}
+              </span>
+              <span className="between muted" style={{ fontSize: 12 }}>
+                <span>{started ? pace.label : ''}</span>
                 <span>{pace.note}</span>
-              </div>
+              </span>
             </button>
-          );
-        })}
-        {goals.length > 0 && <p className="muted row" style={{ fontSize: 11, margin: 0 }}><span style={{ width: 2, height: 12, background: 'var(--ink)' }} /> where an even pace puts you today</p>}
-      </div>
-
-      <div className="between" style={{ marginTop: 22 }}>
-        <h2 className="h2">Badges</h2>
-        <span className="muted" style={{ fontSize: 12 }}>{earned.length} of {bs.length}</span>
-      </div>
-      <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '22px 10px' }}>
-        {[...bs].sort((a, b) => b.progress - a.progress).map((b) => {
-          const on = b.progress >= 1;
-          return (
-            <div key={b.id} className="stack" style={{ alignItems: 'center', gap: 12, opacity: on ? 1 : 0.55 }}>
-              <div className="badge" style={{ background: on ? b.color : 'var(--line)' }}>
-                <span style={{ color: on ? (b.color === 'var(--book)' ? 'var(--onbook)' : b.color === 'var(--block)' ? 'var(--lime)' : 'var(--on)') : 'var(--muted)' }}>{b.short}</span>
-              </div>
-              <div className="stack" style={{ gap: 1, alignItems: 'center' }}>
-                <span style={{ fontSize: 10, fontWeight: 700, textAlign: 'center', lineHeight: 1.15 }}>{b.name}</span>
-                <span className="muted" style={{ fontSize: 9, textAlign: 'center', lineHeight: 1.2 }}>{on ? b.desc : `${Math.round(b.progress * 100)}% · ${b.desc}`}</span>
-              </div>
-            </div>
           );
         })}
       </div>
       {(adding || editing) && <GoalForm goal={editing} year={year} onClose={() => { setAdding(false); setEditing(null); }} />}
-    </div>
+    </>
   );
 }
 
@@ -131,15 +168,15 @@ export function GoalForm({ goal, year, onClose }: { goal: Goal | null; year: num
     onClose();
   };
   return (
-    <Sheet onClose={onClose} label="Quest" dismissable={false}>
-      <h2 className="h2">{goal ? 'Edit quest' : 'New quest'}</h2>
+    <Sheet onClose={onClose} label="Goal" dismissable={false}>
+      <h2 className="h2">{goal ? 'Edit goal' : 'New goal'}</h2>
       <div className="stack" style={{ gap: 14, marginTop: 12 }}>
         <div className="chips">{METRICS.map((x) => <button key={x.m} className={`chip ${metric === x.m ? 'on' : ''}`} onClick={() => setMetric(x.m)}>{x.label}</button>)}</div>
         {allowed.length > 1 && <div className="chips">{allowed.map((x) => <button key={x} className={`chip ${t === x ? 'on' : ''}`} onClick={() => setType(x)}>{x === 'all' ? 'Anything' : TYPE_META[x].plural}</button>)}</div>}
         {metric !== 'months' && <label className="field">Target for {year}<input className="input" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value)} /></label>}
         <p className="display" style={{ fontSize: 17, margin: 0 }}>{title}</p>
-        <button className="btn solid block" disabled={metric !== 'months' && !(n > 0)} onClick={save}>Save quest</button>
-        {goal?.id && <button className="btn block" style={{ border: 0 }} onClick={() => db.goals.delete(goal.id!).then(onClose)}>Delete quest</button>}
+        <button className="btn solid block" disabled={metric !== 'months' && !(n > 0)} onClick={save}>Save goal</button>
+        {goal?.id && <button className="btn block" style={{ border: 0 }} onClick={() => db.goals.delete(goal.id!).then(onClose)}>Delete goal</button>}
       </div>
     </Sheet>
   );

@@ -1,13 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db } from './db';
-import type { Library } from './lib/stats';
+import { loadLibrary, type Library } from './lib/stats';
 
 export function useLibrary(): Library | undefined {
-  return useLiveQuery(async () => {
-    const [items, entries, events, goals] = await Promise.all([db.items.toArray(), db.entries.toArray(), db.events.toArray(), db.goals.toArray()]);
-    return { items: new Map(items.map((i) => [i.id!, i])), entries, events, goals };
-  });
+  return useLiveQuery(loadLibrary);
 }
 
 /** Object URL for a cached cover, falling back to the remote URL. */
