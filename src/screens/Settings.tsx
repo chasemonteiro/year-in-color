@@ -63,11 +63,11 @@ export function Settings({ nav }: { nav: Nav }) {
   const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
 
   return (
-    <div className="full" style={{ background: 'var(--bg)' }}>
+    <div className="full paper">
       <div className="screen">
         <div className="row">
           <button onClick={nav.close} aria-label="Back" style={{ border: 0, background: 'none', padding: 4 }}><Icon name="back" /></button>
-          <h1 className="h2" style={{ fontSize: 34 }}>Settings</h1>
+          <h1 className="h2" style={{ fontSize: 28 }}>Settings</h1>
         </div>
 
         {!standalone && (
@@ -141,14 +141,14 @@ export function Settings({ nav }: { nav: Nav }) {
                     <b style={{ fontSize: 15 }}>{item?.title ?? `Untitled entry #${e.id}`}</b>
                     <span className="muted" style={{ fontSize: 11 }}>#{e.id}</span>
                   </div>
-                  <span style={{ fontSize: 12, color: '#9A3412' }}>{why}</span>
+                  <span style={{ fontSize: 12, color: 'var(--danger)' }}>{why}</span>
                   <span className="muted" style={{ fontSize: 12 }}>
                     {[item?.type, e.status, e.startedOn && `started ${e.startedOn}`, e.finishedOn && `finished ${e.finishedOn}`, `added ${e.createdAt?.slice(0, 16).replace('T', ' ')}`].filter(Boolean).join(' · ')}
                   </span>
                   <div className="row">
                     {item && <button className="btn small solid" onClick={() => nav.entry(e.id!)}>Open</button>}
                     {confirmDel?.id === e.id ? (
-                      <button className="btn small" style={{ borderColor: '#B91C1C', color: '#B91C1C' }} onClick={() => Date.now() - (confirmDel?.at ?? 0) > 700 && deleteEntry(e.id!).then(() => toast('Deleted'))}>Really delete?</button>
+                      <button className="btn small" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }} onClick={() => Date.now() - (confirmDel?.at ?? 0) > 700 && deleteEntry(e.id!).then(() => toast('Deleted'))}>Really delete?</button>
                     ) : (
                       <button className="btn small" style={{ border: 0 }} onClick={() => setConfirmDel({ id: e.id!, at: Date.now() })}>Delete</button>
                     )}
@@ -161,7 +161,7 @@ export function Settings({ nav }: { nav: Nav }) {
 
         <details style={{ marginTop: 12 }}>
           <summary className="muted" style={{ fontSize: 13 }}>Diagnostics (for bug reports)</summary>
-          <pre style={{ fontSize: 10, whiteSpace: 'pre-wrap', userSelect: 'text', WebkitUserSelect: 'text', background: '#fff', padding: 10, borderRadius: 10 }}>
+          <pre style={{ fontSize: 10, whiteSpace: 'pre-wrap', userSelect: 'text', WebkitUserSelect: 'text', background: 'var(--card)', padding: 10, borderRadius: 10 }}>
             {navigator.userAgent + '\n' + hidden.map((h) => `hidden #${h.e.id} item=${h.e.itemId}${h.item ? '' : '(missing)'} ${h.e.status} s=${h.e.startedOn} f=${h.e.finishedOn}`).join('\n') + '\n' + (JSON.parse(localStorage.getItem('diag') ?? '[]') as string[]).join('\n')}
           </pre>
         </details>

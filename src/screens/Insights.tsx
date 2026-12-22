@@ -27,24 +27,25 @@ export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
       {reviewAvailable(year) && (
         <button className="btn solid block" style={{ marginTop: 12 }} onClick={() => nav.review(year)}>Play your {year} in review</button>
       )}
-      <div style={{ marginTop: 12, padding: 18, borderRadius: 20, background: 'var(--tv)', color: '#fff' }} className="stack">
-        <span className="eyebrow" style={{ color: '#BFD3F2' }}>Your {year} persona</span>
-        <h1 className="serif" style={{ fontSize: 38, lineHeight: 1 }}>{p.title}</h1>
-        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: '#E3ECFA' }}>{p.text}</p>
+      <div style={{ marginTop: 12, padding: 18, borderRadius: 20, background: 'var(--tv)', color: 'var(--on)' }} className="stack">
+        <span className="eyebrow" style={{ color: 'inherit' }}>Your {year} persona</span>
+        <h1 className="display" style={{ fontSize: 29, lineHeight: 1 }}>{p.title}</h1>
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: 'inherit' }}>{p.text}</p>
         <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 60, marginTop: 6 }} role="img" aria-label="Finished per month">
           {months.map((m, i) => (
             <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column-reverse', gap: 1, height: '100%' }}>
-              {MEDIA_TYPES.map((t) => m[t] > 0 && <span key={t} style={{ height: `${(m[t] / max) * 100}%`, background: t === 'tv' ? '#9DB8E8' : TYPE_META[t].color, borderRadius: 2 }} />)}
+              {MEDIA_TYPES.map((t) => m[t] > 0 && <span key={t} style={{ height: `${(m[t] / max) * 100}%`, background: t === 'tv' ? 'var(--on)' : TYPE_META[t].color, borderRadius: 2 }} />)}
             </div>
           ))}
         </div>
-        <div className="row" style={{ gap: 4 }}>{'JFMAMJJASOND'.split('').map((l, i) => <span key={i} style={{ flex: 1, textAlign: 'center', fontSize: 10, color: '#BFD3F2' }}>{l}</span>)}</div>
+        <div className="row" style={{ gap: 4 }}>{'JFMAMJJASOND'.split('').map((l, i) => <span key={i} style={{ flex: 1, textAlign: 'center', fontSize: 10, color: 'inherit' }}>{l}</span>)}</div>
       </div>
 
       <div className="grid2" style={{ marginTop: 12, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
         {counts.map(([t, n]) => (
           <div key={t} className="card stack" style={{ gap: 0, padding: '10px 8px', alignItems: 'center' }}>
-            <span className="serif" style={{ fontSize: 30, color: TYPE_META[t].color }}>{n}</span>
+            <span className="display" style={{ fontSize: 26 }}>{n}</span>
+            <span style={{ width: 22, height: 4, borderRadius: 2, background: TYPE_META[t].color, margin: '3px 0' }} />
             <span className="muted" style={{ fontSize: 11 }}>{t === 'tv' ? 'seasons' : TYPE_META[t].plural.toLowerCase()}</span>
           </div>
         ))}
@@ -53,8 +54,8 @@ export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
       {cards.length > 0 ? (
         <div className="grid2" style={{ marginTop: 12 }}>
           {cards.map((c, i) => (
-            <div key={i} className="stack" style={{ padding: 14, borderRadius: 18, background: c.color, color: c.dark ? '#fff' : 'var(--ink)', gap: 6 }}>
-              <span className="serif" style={{ fontSize: 38, lineHeight: 1 }}>{c.big}</span>
+            <div key={i} className="stack" style={{ padding: 14, borderRadius: 18, background: c.color, color: c.color === 'var(--card)' ? 'var(--ink)' : c.dark ? 'var(--on)' : 'var(--onbook)', gap: 6 }}>
+              <span className="display" style={{ fontSize: 29, lineHeight: 1 }}>{c.big}</span>
               <span style={{ fontSize: 12, lineHeight: 1.35 }}>{c.text}</span>
             </div>
           ))}
@@ -72,7 +73,7 @@ export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
           {genres.map((g) => (
             <div key={g.genre} className="row" style={{ gap: 10 }}>
               <span style={{ width: 84, fontSize: 13, flexShrink: 0 }}>{g.genre}</span>
-              <div style={{ flex: 1, height: 14, background: '#F1EDE3', borderRadius: 4 }}><div style={{ height: 14, borderRadius: 4, background: 'var(--ink)', width: `${(g.count / gMax) * 100}%` }} /></div>
+              <div style={{ flex: 1, height: 14, background: 'var(--line)', borderRadius: 4 }}><div style={{ height: 14, borderRadius: 4, background: 'var(--ink)', width: `${(g.count / gMax) * 100}%` }} /></div>
               <span style={{ width: 22, fontSize: 12, fontWeight: 600, textAlign: 'right' }}>{g.count}</span>
               <span className="muted" style={{ width: 34, fontSize: 12, textAlign: 'right' }}>{g.avg ? `★${g.avg.toFixed(1)}` : ''}</span>
             </div>

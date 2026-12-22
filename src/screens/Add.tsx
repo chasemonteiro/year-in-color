@@ -51,13 +51,13 @@ export function Add({ nav }: { nav: Nav }) {
   }, [q, type]);
 
   return (
-    <div className="full" style={{ background: 'var(--bg)' }}>
+    <div className="full paper">
       <div className="screen" style={{ minHeight: '100%' }}>
         <div className="between">
-          <h1 className="h2" style={{ fontSize: 34 }}>Add</h1>
+          <h1 className="h2" style={{ fontSize: 28 }}>Add</h1>
           <button className="btn small" style={{ border: 0 }} onClick={nav.close}>Cancel</button>
         </div>
-        <div className="row card" style={{ marginTop: 12, padding: '0 12px', border: '1px solid #D6CFBE' }}>
+        <div className="row card" style={{ marginTop: 12, padding: '0 12px', border: '1px solid var(--line)' }}>
           <Icon name="search" size={18} />
           <input autoFocus aria-label="Search" placeholder="Search books, shows, movies, games" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 0, outline: 0, flex: 1, height: 48, fontSize: 16, background: 'transparent' }} />
         </div>
@@ -86,14 +86,14 @@ export function Add({ nav }: { nav: Nav }) {
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{r.title}</span>
                 <span className="muted" style={{ fontSize: 12 }}>{r.meta}</span>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: TYPE_META[r.type].color }}>{TYPE_META[r.type].label}</span>
+                <span style={{ fontSize: 11, fontWeight: 700 }}>{TYPE_META[r.type].label}</span>
               </span>
               <Icon name="plus" size={20} />
             </button>
           ))}
         </div>
 
-        <div className="between" style={{ marginTop: 14, padding: '12px 14px', border: '1.5px dashed #CFC7B4', borderRadius: 14 }}>
+        <div className="between" style={{ marginTop: 14, padding: '12px 14px', border: '1.5px dashed var(--ink)', borderRadius: 14 }}>
           <span className="muted" style={{ fontSize: 13 }}>Not listed, or offline?</span>
           <button className="btn small" onClick={() => setManual(true)}>Enter manually</button>
         </div>
@@ -152,8 +152,8 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
       <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
         <Cover item={{ ...r, createdAt: '' }} w={64} h={92} />
         <div className="stack" style={{ gap: 4 }}>
-          <span className="eyebrow" style={{ color: TYPE_META[r.type].color }}>{TYPE_META[r.type].label}</span>
-          <span className="serif" style={{ fontSize: 26, lineHeight: 1.05 }}>{r.title}</span>
+          <span className="eyebrow">{TYPE_META[r.type].label}</span>
+          <span className="display" style={{ fontSize: 20, lineHeight: 1.05 }}>{r.title}</span>
           <span className="muted" style={{ fontSize: 12 }}>
             {[r.creator, r.year, r.type === 'movie' && r.length && `${Math.floor(r.length / 60)}h ${r.length % 60}m`, r.type === 'book' && r.length && `${r.length} pages`].filter(Boolean).join(' · ')}
           </span>
@@ -189,7 +189,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
           <button type="button" className={`chip ${startUnknown ? 'on' : ''}`} aria-pressed={startUnknown} onClick={() => setStartUnknown(!startUnknown)}>Don't remember</button>
         </div>
       </div>
-      {!startUnknown && started > today() && <p role="alert" style={{ margin: '4px 0 0', color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>That start date is in the future.</p>}
+      {!startUnknown && started > today() && <p role="alert" style={{ margin: '4px 0 0', color: 'var(--danger)', fontSize: 13, fontWeight: 600 }}>That start date is in the future.</p>}
       <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Adding something from earlier? Set when you started, or tap Don't remember. You'll pick the finish date (or just the month) next.</p>
       <div className="grid2" style={{ marginTop: 16, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         <button className="btn" disabled={busy} onClick={() => add('want')}>{labels.want.split(' ')[0]}</button>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getSetting, setSetting } from '../db';
 import { logProgress } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
-import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, xpPerUnitLabel, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
+import { dayColors, monthMarkers, finishedIn, join, levelInfo, streak, totalXP, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
 import { YearPicker } from '../components/YearPicker';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
@@ -18,7 +18,8 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const active = join(lib)
     .filter((e) => e.status === 'active')
     .sort((a, b) => (b.startedOn ?? '').localeCompare(a.startedOn ?? ''));
-  const finished = finishedIn(lib, year).length;
+  const counts = { book: 0, tv: 0, movie: 0, game: 0 };
+  for (const e of finishedIn(lib, year)) counts[e.item.type]++;
   const markers = monthMarkers(lib, year);
   const [backupDue, setBackupDue] = useState(false);
   useEffect(() => {
@@ -30,7 +31,6 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
     });
   }, [lib.entries.length]);
 
-  const quest = active[0];
   const bump = async (e: (typeof active)[number]) => {
     if (e.item.type === 'tv') {
       await logProgress(e.id!, 1);
@@ -42,45 +42,38 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
 
   return (
     <div className="screen">
-      <div className="between">
-        <button className="row" onClick={() => nav.tab('quests')} style={{ border: 0, padding: '4px 12px 4px 4px', borderRadius: 999, background: 'var(--ink)', color: 'var(--bg)' }} aria-label={`Level ${xp.level}`}>
-          <span style={{ width: 28, height: 28, borderRadius: 999, border: '2.5px solid var(--lime)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{xp.level}</span>
-          <span className="stack" style={{ gap: 3, alignItems: 'flex-start' }}>
-            <span style={{ fontSize: 11, fontWeight: 600 }}>Level {xp.level}</span>
-            <span style={{ width: 70, height: 4, borderRadius: 999, background: '#3D392F', display: 'block' }}>
-              <span style={{ width: `${xp.pct * 100}%`, height: 4, borderRadius: 999, background: 'var(--lime)', display: 'block' }} />
-            </span>
-          </span>
+      <div className="between" style={{ fontSize: 14, fontWeight: 600 }}>
+        <button className="row plain" onClick={() => nav.tab('quests')} style={{ minHeight: 44 }} aria-label={`Level ${xp.level}`}>
+          <span className="level-ring" style={{ background: `conic-gradient(var(--ink) ${xp.pct * 360}deg, var(--cell) 0)` }}><b>{xp.level}</b></span>
+          Level {xp.level}
         </button>
         <div className="row">
-          <span className="row pill" style={{ background: '#FDE3D3', color: '#9A3412', gap: 4 }}>
-            <Flame /> {st.current}-day streak
-          </span>
-          <button onClick={() => nav.settings()} aria-label="Settings" style={{ border: 0, background: 'none', padding: 6, color: 'var(--muted)' }}>
+          {st.current > 0 && <span className="row" style={{ gap: 4 }}><Flame /> {st.current}-day streak</span>}
+          <button className="plain" onClick={() => nav.settings()} aria-label="Settings" style={{ width: 44, height: 44, marginRight: -10, display: 'grid', placeItems: 'center' }}>
             <Icon name="gear" />
           </button>
         </div>
       </div>
 
-      <div className="between" style={{ marginTop: 14, alignItems: 'flex-end' }}>
-        <h1 className="h-display">
+      <div className="between" style={{ marginTop: 8, alignItems: 'flex-end' }}>
+        <h1 className="h-display offset">
           Your {year},<br />
-          <span className="italic">in color.</span>
+          in color.
         </h1>
         <YearPicker years={years} value={year} onChange={setYear} />
       </div>
       {reviewAvailable(year) && (
         <button className="card row" onClick={() => nav.review(year)} style={{ marginTop: 12, width: '100%', border: 0, background: 'var(--ink)', color: 'var(--bg)', textAlign: 'left' }}>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>Your {year} in review is ready</span>
-          <span className="pill" style={{ background: 'var(--lime)', color: '#17150F' }}>Play</span>
+          <span className="pill" style={{ background: 'var(--lime)', color: 'var(--ink)' }}>Play</span>
         </button>
       )}
 
       <div style={{ marginTop: 14 }}>
         <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} />
       </div>
-      <div style={{ marginTop: 10 }}>
-        <Legend right={`${finished} finished`} monthNote={markers.some((m) => m.length > 0)} />
+      <div style={{ marginTop: 14 }}>
+        <Legend counts={counts} monthNote={markers.some((m) => m.length > 0)} />
       </div>
 
       {backupDue && (
@@ -95,29 +88,11 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
         </div>
       )}
 
-      <div className="dark" style={{ marginTop: 14, padding: '12px 14px', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="stack" style={{ flex: 1, gap: 3 }}>
-          <span className="eyebrow" style={{ color: 'var(--lime)' }}>{st.todayDone ? "Today's square is colored in" : "Daily quest · today's square is blank"}</span>
-          <span className="serif" style={{ fontSize: 19, lineHeight: 1.15 }}>
-            {st.todayDone ? (
-              <>Nice. Your streak is at {st.current} {st.current === 1 ? 'day' : 'days'}. Keep going tomorrow.</>
-            ) : quest ? (
-              <>
-                Log some <span className="italic">{quest.item.title}</span> to color it in{st.current ? ' and save your streak' : ' and start a streak'}.
-              </>
-            ) : (
-              <>Add what you're reading, watching or playing to start coloring in your year.</>
-            )}
-          </span>
-        </div>
-        {!st.todayDone && <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--lime)', whiteSpace: 'nowrap' }}>+XP</span>}
-      </div>
-
-      <div className="between" style={{ marginTop: 20 }}>
+      <div className="between" style={{ marginTop: 24 }}>
         <h2 className="h2">In progress</h2>
-        <span className="muted" style={{ fontSize: 12 }}>{active.length} open</span>
+        {active.length > 0 && <span className="muted" style={{ fontSize: 13 }}>{st.todayDone ? 'Logged today' : st.current ? `Log today for day ${st.current + 1}` : 'Log today to start a streak'}</span>}
       </div>
-      <div className="stack" style={{ marginTop: 8 }}>
+      <div className="stack" style={{ marginTop: 10, gap: 10 }}>
         {active.length === 0 && (
           <button className="empty" onClick={nav.add} style={{ background: 'none' }}>
             Nothing in progress. Tap to add a book, show, movie or game.
@@ -129,22 +104,23 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
             e.item.type === 'book'
               ? bookProgressLabel(e, e.item)
               : e.item.type === 'tv'
-                ? `Ep ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`
+                ? `Episode ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`
                 : e.item.type === 'game'
-                  ? `${e.progress} h`
+                  ? `${e.progress} ${e.progress === 1 ? 'hour' : 'hours'} in`
                   : 'Not watched yet';
+          // Game length is only an estimate, so games don't get a bar.
+          const pct = e.item.type === 'book' ? e.progress : e.item.type === 'tv' && e.item.length ? (e.progress / e.item.length) * 100 : undefined;
           return (
-            <div key={e.id} className="list-item">
-              <button onClick={() => nav.entry(e.id!)} className="row" style={{ flex: 1, minWidth: 0, border: 0, background: 'none', padding: 0, textAlign: 'left', gap: 10 }}>
-                <Cover item={e.item} w={34} h={48} />
-                <span className="stack" style={{ gap: 1, minWidth: 0 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <div key={e.id} className="list-item" style={{ gap: 12, padding: 10 }}>
+              <button onClick={() => nav.entry(e.id!)} className="row plain" style={{ flex: 1, minWidth: 0, textAlign: 'left', gap: 12 }}>
+                <Cover item={e.item} w={52} h={74} />
+                <span className="stack" style={{ gap: 3, minWidth: 0, flex: 1 }}>
+                  <span style={{ fontSize: 16, fontWeight: 650, lineHeight: 1.2 }}>
                     {e.item.title}
                     {e.item.season ? ` S${e.item.season}` : ''}
                   </span>
-                  <span className="muted" style={{ fontSize: 11 }}>
-                    {m.label} · {prog}{e.item.type === 'book' ? '' : ` · ${xpPerUnitLabel(e.item.type)}`}
-                  </span>
+                  <span className="muted" style={{ fontSize: 13 }}>{prog}</span>
+                  {pct !== undefined && <span className="bar" style={{ height: 6, marginTop: 5 }}><span style={{ width: `${Math.min(100, pct)}%`, background: m.color }} /></span>}
                 </span>
               </button>
               <button className="btn small" onClick={() => bump(e)}>

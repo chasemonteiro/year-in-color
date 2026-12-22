@@ -25,7 +25,7 @@ export function Icon({ name, size = 22, stroke = 2 }: { name: string; size?: num
 
 export function Flame({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="#EA580C" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="var(--flame)" aria-hidden="true">
       <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 0-9z" />
     </svg>
   );
@@ -35,9 +35,21 @@ export function Cover({ item, w = 44, h = 64 }: { item: Item; w?: number | strin
   const url = useCover(item.id, item.coverUrl);
   const color = TYPE_META[item.type].color;
   if (url) return <img className="cover" src={url} alt="" style={{ width: w, height: h }} />;
+  // No cover art: draw one, picked by the title so it stays the same everywhere.
+  const h0 = [...item.title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const v = h0 % 3;
+  const big = typeof w !== 'number' || w >= 64;
+  const alt = `var(--${(['tv', 'movie', 'book', 'game'] as const).filter((t) => t !== item.type)[h0 % 3]})`;
+  const art = {
+    book: v === 0 ? <><circle cx="50" cy="96" r="34" fill={alt} /><path d="M0 104h100v40H0z" fill="rgba(0,0,0,.22)" /></> : v === 1 ? <><path d="M0 144L62 60l38 50v34z" fill="rgba(0,0,0,.24)" /><circle cx="72" cy="62" r="13" fill={alt} /></> : <><path d="M14 144V96a36 36 0 0 1 72 0v48z" fill="rgba(0,0,0,.24)" /><path d="M32 144V98a18 18 0 0 1 36 0v46z" fill={alt} /></>,
+    tv: <><circle cx="50" cy="144" r="74" fill="rgba(255,255,255,.18)" /><circle cx="50" cy="144" r="52" fill="rgba(255,255,255,.22)" /><circle cx="50" cy="144" r="30" fill={alt} /></>,
+    movie: v ? <><path d="M100 50L0 104v40h100z" fill="rgba(0,0,0,.24)" /><circle cx="28" cy="76" r="16" fill={alt} /></> : <><path d="M50 54L-10 144h120z" fill="rgba(255,255,255,.22)" /><path d="M50 80L16 144h68z" fill={alt} /></>,
+    game: <><path d="M0 114h25V90h25v24h25V66h25v78H0z" fill="rgba(0,0,0,.24)" /><path d="M50 66h25v24H50z" fill={alt} /></>,
+  }[item.type];
   return (
-    <div className="cover" style={{ width: w, height: h, background: color, fontSize: typeof w === 'number' ? Math.max(11, w / 4) : 32 }} aria-hidden="true">
-      {item.title.slice(0, 1)}
+    <div className="cover made" style={{ width: w, height: h, background: color, color: item.type === 'book' ? 'var(--onbook)' : 'var(--on)' }} aria-hidden="true">
+      <svg viewBox="0 0 100 144" preserveAspectRatio="xMidYMax slice">{art}</svg>
+      {big && <span>{item.title}</span>}
     </div>
   );
 }
@@ -82,11 +94,11 @@ export function Stars({ value, onChange, size = 30 }: { value?: number; onChange
           <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
             <defs>
               <linearGradient id={`half${n}`}>
-                <stop offset="50%" stopColor="#F59E0B" />
+                <stop offset="50%" stopColor="var(--star)" />
                 <stop offset="50%" stopColor="transparent" />
               </linearGradient>
             </defs>
-            <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill={fill === 1 ? '#F59E0B' : fill === 0.5 ? `url(#half${n})` : 'transparent'} stroke="#B45309" strokeWidth="1.5" />
+            <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill={fill === 1 ? 'var(--star)' : fill === 0.5 ? `url(#half${n})` : 'transparent'} stroke="currentColor" strokeWidth="1.5" />
           </svg>
         );
         if (!onChange) return <span key={n}>{star}</span>;
