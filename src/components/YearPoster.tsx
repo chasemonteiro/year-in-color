@@ -43,10 +43,10 @@ export function YearPoster({ year, colors, markers = [] }: { year: number; color
             <MonthCells year={year} m={m} colors={colors} />
             {/* Finished that month, exact day unknown */}
             <span style={{ width: 22, display: 'flex', gap: 2, alignItems: 'center', flexShrink: 0 }} aria-label={markers[m]?.length ? `${markers[m].length} finished in this month, day unknown` : undefined}>
-              {(markers[m] ?? []).slice(0, 2).map((t, i) => (
-                <span key={i} style={{ width: 7, height: 7, borderRadius: 999, background: TYPE_META[t].color }} />
+              {(markers[m] ?? []).slice(0, (markers[m]?.length ?? 0) > 2 ? 1 : 2).map((t, i) => (
+                <span key={i} style={{ width: 7, height: 7, flexShrink: 0, borderRadius: 999, background: TYPE_META[t].color }} />
               ))}
-              {(markers[m]?.length ?? 0) > 2 && <span style={{ fontSize: 8, fontWeight: 700, color: 'var(--muted)' }}>+{markers[m].length - 2}</span>}
+              {(markers[m]?.length ?? 0) > 2 && <span style={{ fontSize: 8, fontWeight: 700, color: 'var(--muted)' }}>+{markers[m].length - 1}</span>}
             </span>
           </div>
         );
