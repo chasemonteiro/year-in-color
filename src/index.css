@@ -39,7 +39,7 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
 input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; }
 button, a, input, select, textarea, label { touch-action: manipulation; }
-body { background: var(--bg) var(--grain) 0 0 / 80px; color: var(--ink); font-family: var(--sans); font-size: 15px; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
@@ -53,7 +53,8 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .level-ring { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; }
 .level-ring b { width: 27px; height: 27px; border-radius: 999px; background: var(--bg); display: grid; place-items: center; font-size: 13px; }
 .muted { color: var(--muted); }
-.app { height: 100%; height: 100dvh; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; position: relative; }
+/* The grain is here, not on body: the installed iPhone app showed body's background without its image. */
+.app { background: var(--bg) var(--grain) 0 0 / 80px; height: 100%; height: 100dvh; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; position: relative; }
 .screen { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top) + 16px) 20px 24px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
