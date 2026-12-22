@@ -57,7 +57,7 @@ function questPace(then: Library, before: Library, g: Goal, month: string) {
     ...pace,
     label,
     gained: Math.round(pace.value - goalValue(before, g)),
-    note: pace.status === 'done' || !monthsLeft ? '' : `${Math.ceil((g.target - pace.value) / monthsLeft).toLocaleString()} ${monthsLeft === 1 ? 'in December' : 'a month'} gets you there`,
+    note: pace.status === 'done' || !monthsLeft ? '' : `needs ${Math.ceil((g.target - pace.value) / monthsLeft).toLocaleString()} ${monthsLeft === 1 ? 'in December' : 'a month'}`,
   };
 }
 
