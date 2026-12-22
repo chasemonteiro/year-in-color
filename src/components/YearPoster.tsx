@@ -4,8 +4,8 @@ import { MEDIA_TYPES, TYPE_META } from '../types';
 
 const L = 'JFMAMJJASOND';
 
-/** One month of day squares: a row of the poster, also used under each month heading in the Log. */
-export function MonthCells({ year, m, colors }: { year: number; m: number; colors: Map<string, MediaType> }) {
+/** One month of day squares: a row of the poster. */
+function MonthCells({ year, m, colors }: { year: number; m: number; colors: Map<string, MediaType> }) {
   const todayStr = toISODate(new Date());
   const days = new Date(year, m + 1, 0).getDate();
   return (

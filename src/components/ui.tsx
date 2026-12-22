@@ -31,10 +31,12 @@ export function Flame({ size = 16 }: { size?: number }) {
   );
 }
 
-export function Cover({ item, w = 44, h = 64 }: { item: Item; w?: number | string; h?: number | string }) {
+/** `letter` shows the title's first letter instead of drawn art when there is no cover image (the Log). */
+export function Cover({ item, w = 44, h = 64, letter }: { item: Item; w?: number | string; h?: number | string; letter?: boolean }) {
   const url = useCover(item.id, item.coverUrl);
   const color = TYPE_META[item.type].color;
   if (url) return <img className="cover" src={url} alt="" style={{ width: w, height: h }} />;
+  if (letter) return <div className="cover letter" style={{ width: w, height: h, background: color, fontSize: typeof w === 'number' ? Math.max(11, w / 4) : 32 }} aria-hidden="true">{item.title.slice(0, 1)}</div>;
   // No cover art: draw one, picked by the title so it stays the same everywhere.
   const h0 = [...item.title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
   const v = h0 % 3;

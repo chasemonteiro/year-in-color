@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { MonthCells } from '../components/YearPoster';
-import { dayColors, join, yearOf, type Library } from '../lib/stats';
+import { join, yearOf, type Library } from '../lib/stats';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { Cover, Icon } from '../components/ui';
 import { MEDIA_TYPES, TYPE_META, type MediaType } from '../types';
@@ -26,12 +25,6 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
     // newest first; month-only finishes sit at the end of their month
     .sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
   const dropped = all.filter((e) => e.status === 'dropped' && match(e));
-  // Day colors for each month heading's row of squares, worked out once per year.
-  const yearColors = new Map<number, ReturnType<typeof dayColors>>();
-  const colorsFor = (y: number) => {
-    if (!yearColors.has(y)) yearColors.set(y, dayColors(lib, y));
-    return yearColors.get(y)!;
-  };
   const groups: { key: string; label: string; items: Joined[] }[] = [];
   for (const e of done) {
     const key = e.finishedOn!.slice(0, 7);
@@ -45,9 +38,9 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
   }
 
   return (
-    <div className="screen">
+    <div className="screen log">
       <div className="between">
-        <h1 className="h-display" style={{ fontSize: 36 }}>Log</h1>
+        <h1 className="h-display" style={{ fontSize: 40 }}>Log</h1>
         <button className="btn small" onClick={() => { setSearching(!searching); setQ(''); }} aria-label={searching ? 'Close search' : 'Search'}>
           <Icon name={searching ? 'close' : 'search'} size={18} />
         </button>
@@ -64,7 +57,7 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
 
       <section style={{ marginTop: 24 }}>
         <div className="between">
-          <h2 style={{ fontSize: 17, fontWeight: 700 }}>{q ? 'Finished' : `Finished in ${year}`}</h2>
+          <h2 style={{ fontSize: 13, letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>{q ? 'Finished' : `Finished in ${year}`}</h2>
           {!q && (
             <select className="chip" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Year">
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -74,11 +67,10 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
         {groups.length === 0 && <div className="empty" style={{ marginTop: 10 }}>{q ? 'No matches.' : 'Nothing finished yet.'}</div>}
         {groups.map((g) => (
           <div key={g.key} style={{ marginTop: 16 }}>
-            <div className="between" style={{ paddingBottom: 6 }}>
+            <div className="between" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 4, marginBottom: 2 }}>
               <span className="h-display" style={{ fontSize: 24 }}>{g.label}</span>
               <span className="muted" style={{ fontSize: 12 }}>{g.items.length}</span>
             </div>
-            <MonthCells year={Number(g.key.slice(0, 4))} m={Number(g.key.slice(5, 7)) - 1} colors={colorsFor(Number(g.key.slice(0, 4)))} />
             {g.items.map((e) => <Row key={e.id} e={e} onOpen={() => nav.entry(e.id!)} />)}
           </div>
         ))}
@@ -107,11 +99,11 @@ function Row({ e, onOpen }: { e: Joined; onOpen: () => void }) {
       <span style={{ width: 10, height: 10, borderRadius: 999, background: m.color, flex: '0 0 10px' }} aria-label={m.label} />
       <span className="stack" style={{ gap: 1, flex: 1, minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {e.item.title}{e.item.season ? ` S${e.item.season}` : ''}{e.favorite ? <span style={{ color: 'var(--danger)' }}> ♥</span> : null}
+          {e.item.title}{e.item.season ? ` S${e.item.season}` : ''}{e.favorite ? <span style={{ color: '#B91C1C' }}> ♥</span> : null}
         </span>
         {e.item.creator && <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.item.creator}</span>}
       </span>
-      {e.rating ? <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>★ {e.rating}</span> : null}
+      {e.rating ? <span style={{ fontSize: 13, fontWeight: 600, color: '#B45309' }}>★ {e.rating}</span> : null}
       <span className="muted" style={{ fontSize: 12, width: 64, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{when}</span>
     </button>
   );
@@ -121,7 +113,7 @@ function Strip({ title, items, nav, empty }: { title: string; items: Joined[]; n
   return (
     <section style={{ marginTop: 20 }}>
       <div className="between">
-        <h2 style={{ fontSize: 17, fontWeight: 700 }}>{title}</h2>
+        <h2 style={{ fontSize: 13, letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>{title}</h2>
         <span className="muted" style={{ fontSize: 12 }}>{items.length || ''}</span>
       </div>
       {items.length === 0 ? (
@@ -132,7 +124,7 @@ function Strip({ title, items, nav, empty }: { title: string; items: Joined[]; n
         <div className="chips scroll" style={{ marginTop: 8, gap: 10 }}>
           {items.map((e) => (
             <button key={e.id} onClick={() => nav.entry(e.id!)} className="stack" style={{ gap: 4, border: 0, background: 'none', padding: 0, width: 72, flex: '0 0 72px', textAlign: 'left' }}>
-              <Cover item={e.item} w={72} h={104} />
+              <Cover item={e.item} w={72} h={104} letter />
               <span style={{ fontSize: 11, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.item.title}</span>
               {e.status === 'active' && <span className="muted" style={{ fontSize: 10 }}>{progressLabel(e)}</span>}
             </button>
