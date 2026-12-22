@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Joined, Time } from '../lib/stats';
-import { TYPE_META } from '../types';
+import { TYPE_META, type Quest } from '../types';
+import { badgeName } from '../lib/quests';
+import { BadgeArt } from './BadgeArt';
 import { Cover, Icon, Stars } from './ui';
 
 export interface Slide {
@@ -99,5 +101,25 @@ export function PickRow({ e, rank }: { e: Joined; rank?: number }) {
         </span>
         {e.rating ? <Stars value={e.rating} size={14} /> : null}
       </div>
+  );
+}
+
+export function BadgeList({ title, badges }: { title: string; badges: Quest[] }) {
+  return (
+    <>
+      <span className="eyebrow">{title}</span>
+      <Big size={64}>{badges.length}</Big>
+      <div className="stack" style={{ gap: 12, marginTop: 18 }}>
+        {badges.map((b) => (
+          <div key={b.id} className="row" style={{ gap: 12 }}>
+            <BadgeArt kind={b.kind} size={46} />
+            <span className="stack" style={{ gap: 1 }}>
+              <span style={{ fontSize: 16, fontWeight: 700 }}>{badgeName(b.kind)}</span>
+              <span style={{ fontSize: 13, lineHeight: 1.3 }}>{b.earned}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

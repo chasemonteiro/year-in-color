@@ -1,5 +1,6 @@
 import { db, isDate, monthOf, thisMonth, today } from '../db';
 import type { Entry, Item, Status } from '../types';
+import { settleQuests } from './quests';
 
 export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, status: Status, extra: Partial<Entry> = {}) {
   const now = new Date().toISOString();
@@ -63,6 +64,7 @@ export async function logProgress(entryId: number, amount: number, date = today(
     });
     await db.events.add({ entryId, itemType: item.type, date, amount, kind: 'progress' });
   });
+  if (amount > 0) await settleQuests(entryId, false);
 }
 
 /** Set absolute progress (e.g. "I'm on page 212") and log the difference. */
@@ -91,7 +93,7 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
     if (startedOn && (monthOnly ? monthOf(startedOn) > monthOf(finishedOn) : startedOn > finishedOn)) throw new Error('the finish date is before the start date');
     // The last day this item could have been worked on.
     const windowEnd = monthOnly ? `${monthOf(finishedOn)}-31` : finishedOn;
-    // Count the pages / episodes you didn't log along the way, so goals and XP add up.
+    // Count the pages / episodes you didn't log along the way, so goals and stats add up.
     if (progress > entry.progress && entry.status !== 'done') {
       await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: progress - entry.progress, kind: 'progress', approx: monthOnly || undefined });
     }
@@ -107,6 +109,8 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
       .modify({ date: finishedOn, approx: monthOnly || undefined });
     await db.events.add({ entryId, itemType: item.type, date: finishedOn, amount: 1, kind: 'finish', approx: monthOnly || undefined });
   });
+  // Editing something already finished doesn't clear quests.
+  if (entry.status !== 'done') await settleQuests(entryId, true);
 }
 
 export async function setStatus(entryId: number, status: Status) {
@@ -124,10 +128,11 @@ export async function deleteEntry(entryId: number) {
   } catch {
     /* ignore */
   }
-  await db.transaction('rw', db.entries, db.events, db.items, db.covers, async () => {
+  await db.transaction('rw', db.entries, db.events, db.items, db.covers, db.quests, async () => {
     const entry = await db.entries.get(entryId);
     await db.events.where('entryId').equals(entryId).delete();
     await db.entries.delete(entryId);
+    await db.quests.filter((q) => q.entryId === entryId || q.earnedBy === entryId).delete();
     if (entry && (await db.entries.where('itemId').equals(entry.itemId).count()) === 0) {
       await db.items.delete(entry.itemId);
       await db.covers.delete(entry.itemId);

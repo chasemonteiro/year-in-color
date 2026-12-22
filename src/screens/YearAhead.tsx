@@ -43,7 +43,7 @@ export function LookingBack({ year, favorite }: { year: number; favorite?: strin
   );
 }
 
-/** Review slide: pick next year's goals. They are ordinary quests, saved the moment you tap. */
+/** Review slide: pick next year's goals. They are ordinary yearly goals, saved the moment you tap. */
 export function LookingAhead({ lib, year, onCustom }: { lib: Library; year: number; onCustom: () => void }) {
   const next = year + 1;
   const goals = lib.goals.filter((g) => g.year === next);
@@ -59,7 +59,7 @@ export function LookingAhead({ lib, year, onCustom }: { lib: Library; year: numb
     <>
       <span className="eyebrow" style={{ color: 'var(--lime)' }}>Looking ahead</span>
       <h2 className="display" style={{ fontSize: 33, lineHeight: 0.95, marginTop: 6 }}>Goals for {next}</h2>
-      <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: 1.4, opacity: 0.8 }}>Tap the ones you want. They'll be your {next} quests.</p>
+      <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: 1.4, opacity: 0.8 }}>Tap the ones you want. You can change them any time.</p>
       <div className="stack" style={{ gap: 8, marginTop: 18 }}>
         {rows.map(({ key, goal, idea }) => (
           <GoalRow

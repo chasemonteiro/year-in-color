@@ -12,9 +12,11 @@ import { Settings } from './screens/Settings';
 import { EntrySheet } from './screens/EntrySheet';
 import { Review } from './screens/Review';
 import { Recap } from './screens/Recap';
+import { Cleared } from './screens/Cleared';
 import { PickSheet } from './screens/PickSheet';
 import type { MediaType } from './types';
 import { finishedIn } from './lib/stats';
+import { dealQuests, needsDealing } from './lib/quests';
 import { dueRecap, hasRecap } from './lib/recap';
 import { getSetting, setSetting, today } from './db';
 import { FinishSheet, Keepsake, type KeepsakeInfo } from './screens/Finish';
@@ -26,6 +28,7 @@ type Overlay =
   | { kind: 'entry'; id: number }
   | { kind: 'finish'; id: number }
   | { kind: 'keepsake'; info: KeepsakeInfo }
+  | { kind: 'cleared'; id: number }
   | { kind: 'review'; year: number }
   | { kind: 'recap'; month: string }
   | { kind: 'pick'; type: MediaType | 'all' }
@@ -122,13 +125,25 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, day]);
 
+  // Keep three quests open, including after a title they were about is dropped or deleted.
+  const dealing = !!lib && needsDealing(lib);
+  useEffect(() => {
+    if (dealing) dealQuests();
+  }, [dealing, day]);
+
+  // A cleared quest gets its own screen, once whatever cleared it is out of the way.
+  const unseen = lib?.quests.find((q) => q.status === 'cleared' && q.seen === 0)?.id;
+  useEffect(() => {
+    if (unseen !== undefined && !overlay) setOverlay({ kind: 'cleared', id: unseen });
+  }, [unseen, overlay]);
+
   if (!lib) return null;
 
   return (
     <div className="app">
       {tab === 'year' && <Home key={day} lib={lib} nav={nav} />}
       {tab === 'shelf' && <Shelf key={day} lib={lib} nav={nav} />}
-      {tab === 'quests' && <Quests key={day} lib={lib} />}
+      {tab === 'quests' && <Quests key={day} lib={lib} nav={nav} />}
       {tab === 'insights' && <Insights key={day} lib={lib} nav={nav} />}
       <nav className="tabbar">
         {TABS.slice(0, 2).map((t) => (
@@ -152,6 +167,7 @@ export default function App() {
       {overlay?.kind === 'entry' && <EntrySheet key={overlay.id} entryId={overlay.id} lib={lib} nav={nav} />}
       {overlay?.kind === 'finish' && <FinishSheet key={overlay.id} entryId={overlay.id} lib={lib} nav={nav} />}
       {overlay?.kind === 'keepsake' && <Keepsake info={overlay.info} lib={lib} nav={nav} />}
+      {overlay?.kind === 'cleared' && <Cleared key={overlay.id} id={overlay.id} lib={lib} onClose={nav.close} />}
       {overlay?.kind === 'review' && <Review lib={lib} year={overlay.year} onClose={nav.close} />}
       {overlay?.kind === 'recap' && <Recap key={overlay.month} lib={lib} month={overlay.month} onClose={nav.close} />}
       {overlay?.kind === 'pick' && <PickSheet lib={lib} type={overlay.type} nav={nav} />}

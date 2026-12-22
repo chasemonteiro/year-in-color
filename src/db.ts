@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Item, Entry, ProgressEvent, Goal, Cover, Setting, Reflection } from './types';
+import type { Item, Entry, ProgressEvent, Goal, Cover, Setting, Reflection, Quest } from './types';
 
 export const db = new Dexie('media-tracker') as Dexie & {
   items: EntityTable<Item, 'id'>;
@@ -9,6 +9,7 @@ export const db = new Dexie('media-tracker') as Dexie & {
   covers: EntityTable<Cover, 'itemId'>;
   settings: EntityTable<Setting, 'key'>;
   reflections: EntityTable<Reflection, 'year'>;
+  quests: EntityTable<Quest, 'id'>;
 };
 
 db.version(1).stores({
@@ -20,6 +21,7 @@ db.version(1).stores({
   settings: 'key',
 });
 db.version(2).stores({ reflections: 'year' });
+db.version(3).stores({ quests: '++id, status' });
 
 export async function getSetting(key: string): Promise<string | undefined> {
   return (await db.settings.get(key))?.value;

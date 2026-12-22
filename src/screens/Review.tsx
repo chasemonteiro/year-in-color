@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dayColors, hasTime, monthMarkers, yearReview, type Library } from '../lib/stats';
-import { Big, Line, PickRow, Story, TimeSpent, type Slide } from '../components/Story';
+import { BadgeList, Big, Line, PickRow, Story, TimeSpent, type Slide } from '../components/Story';
+import { badgesIn } from '../lib/quests';
 import { YearPoster } from '../components/YearPoster';
 import { LookingAhead, LookingBack } from './YearAhead';
 import { GoalForm } from './Quests';
@@ -21,6 +22,7 @@ export function Review({ lib, year, onClose }: { lib: Library; year: number; onC
 
 function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoal: () => void): Slide[] {
   const out: Slide[] = [];
+  const badges = badgesIn(lib, String(r.year));
   // Goals only make sense while the following year is still ahead or under way.
   const ahead: Slide[] = r.year + 1 >= new Date().getFullYear() ? [{ bg: 'var(--block)', interactive: true, body: <LookingAhead lib={lib} year={r.year} onCustom={onCustomGoal} /> }] : [];
   if (r.total === 0) {
@@ -109,17 +111,24 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
       ),
     });
   }
-  if (r.quests.length) {
-    const hit = r.quests.filter((q) => q.hit).length;
+  if (badges.length)
+    out.push({
+      bg: 'var(--bg)',
+      fg: 'var(--block)',
+      interactive: badges.length > 6,
+      body: <BadgeList title="Your badges" badges={badges} />,
+    });
+  if (r.goals.length) {
+    const hit = r.goals.filter((q) => q.hit).length;
     out.push({
       bg: 'var(--block)',
       body: (
         <>
-          <span className="eyebrow" style={{ color: 'var(--lime)' }}>Quests</span>
-          <Big size={72}>{hit} of {r.quests.length}</Big>
-          <Line>{hit === r.quests.length ? 'Every quest complete. Clean sweep.' : hit ? 'quests complete.' : 'quests complete. There’s always next year.'}</Line>
+          <span className="eyebrow" style={{ color: 'var(--lime)' }}>Goals</span>
+          <Big size={72}>{hit} of {r.goals.length}</Big>
+          <Line>{hit === r.goals.length ? 'Every goal met. Clean sweep.' : hit ? 'goals met.' : 'goals met. There’s always next year.'}</Line>
           <div className="stack" style={{ gap: 10, marginTop: 18 }}>
-            {r.quests.map((q) => (
+            {r.goals.map((q) => (
               <div key={q.goal.id} className="row" style={{ gap: 10 }}>
                 <span style={{ width: 22, height: 22, borderRadius: 999, background: q.hit ? 'var(--lime)' : 'var(--blockline)', color: 'var(--block)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800 }}>{q.hit ? '✓' : ''}</span>
                 <span style={{ flex: 1, fontSize: 15 }}>{q.goal.title}</span>
@@ -138,9 +147,6 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
         <span className="eyebrow" style={{ color: 'var(--blockmuted)' }}>Your {r.year} persona</span>
         <Big size={58}>{r.persona.title}</Big>
         <Line>{r.persona.text}</Line>
-        <div className="row" style={{ gap: 10, marginTop: 22 }}>
-          <span className="pill" style={{ background: 'var(--lime)', color: 'var(--block)', fontWeight: 700 }}>+{n(r.xp)} XP this year</span>
-        </div>
       </>
     ),
   });

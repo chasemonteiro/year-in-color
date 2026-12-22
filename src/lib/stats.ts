@@ -1,5 +1,5 @@
-import { toISODate } from '../db';
-import type { Entry, Goal, Item, MediaType, ProgressEvent } from '../types';
+import { db, toISODate } from '../db';
+import type { Entry, Goal, Item, MediaType, ProgressEvent, Quest } from '../types';
 import { MEDIA_TYPES, TYPE_META } from '../types';
 
 export interface Library {
@@ -7,6 +7,12 @@ export interface Library {
   entries: Entry[];
   events: ProgressEvent[];
   goals: Goal[];
+  quests: Quest[];
+}
+
+export async function loadLibrary(): Promise<Library> {
+  const [items, entries, events, goals, quests] = await Promise.all([db.items.toArray(), db.entries.toArray(), db.events.toArray(), db.goals.toArray(), db.quests.toArray()]);
+  return { items: new Map(items.map((i) => [i.id!, i])), entries, events, goals, quests };
 }
 
 export type Joined = Entry & { item: Item };
@@ -21,40 +27,7 @@ export function finishedIn(lib: Library, year: number): Joined[] {
   return join(lib).filter((e) => e.status === 'done' && yearOf(e.finishedOn) === year);
 }
 
-/* ---------------- XP and levels ---------------- */
-
-const FINISH_XP: Record<MediaType, number> = { book: 150, tv: 150, movie: 100, game: 300 };
-const UNIT_XP: Record<MediaType, number> = { book: 2, tv: 25, movie: 0, game: 15 };
-
-export function eventXP(e: ProgressEvent) {
-  if (e.kind === 'finish') return FINISH_XP[e.itemType];
-  if (e.amount <= 0) return 0;
-  if (e.itemType === 'book') return Math.round(e.amount * 3);
-  return Math.round(e.amount * UNIT_XP[e.itemType]);
-}
-
-export function xpPerUnitLabel(type: MediaType) {
-  if (type === 'book') return '+3 XP per %';
-  if (type === 'tv') return '+25 XP an episode';
-  if (type === 'game') return '+15 XP an hour';
-  return '+100 XP when finished';
-}
-
-export function totalXP(lib: Library) {
-  return lib.events.reduce((sum, e) => sum + eventXP(e), 0);
-}
-
 export const isAudio = (e: Entry) => /audio/i.test(e.platform ?? '');
-
-export const xpForLevel = (level: number) => 100 * (level - 1) * level;
-
-export function levelInfo(xp: number) {
-  let level = 1;
-  while (xpForLevel(level + 1) <= xp) level++;
-  const floor = xpForLevel(level);
-  const next = xpForLevel(level + 1);
-  return { level, xp, floor, next, pct: (xp - floor) / (next - floor), toNext: next - xp };
-}
 
 /* ---------------- Days, streaks, the year poster ---------------- */
 
@@ -76,14 +49,21 @@ export function streak(lib: Library, now = new Date()) {
   let longest = 0;
   let run = 0;
   let prev: Date | null = null;
+  const reachedOn = new Map<number, string>();
   for (const s of sorted) {
     const cur = new Date(s + 'T12:00:00');
     run = prev && Math.round((cur.getTime() - prev.getTime()) / 86400000) === 1 ? run + 1 : 1;
+    if (run > longest) reachedOn.set(run, s);
     longest = Math.max(longest, run);
     prev = cur;
   }
-  return { current, longest, todayDone: days.has(toISODate(now)) };
+  /** The day a streak first got this long. */
+  const reached = (n: number) => reachedOn.get(n);
+  return { current, longest, reached, todayDone: days.has(toISODate(now)) };
 }
+
+/** Roughly how much of a day one unit of progress took up, to compare a chapter with an episode. */
+const UNIT_WEIGHT: Record<MediaType, number> = { book: 3, tv: 25, movie: 0, game: 15 };
 
 /** For each day of the year, the media type that dominated it (or null). */
 export function dayColors(lib: Library, year: number): Map<string, MediaType> {
@@ -91,7 +71,7 @@ export function dayColors(lib: Library, year: number): Map<string, MediaType> {
   for (const e of lib.events) {
     if (yearOf(e.date) !== year || e.amount <= 0 || e.approx) continue;
     const w = weights.get(e.date) ?? { book: 0, tv: 0, movie: 0, game: 0 };
-    w[e.itemType] += e.kind === 'finish' ? 50 : eventXP(e) || 10;
+    w[e.itemType] += e.kind === 'finish' ? 50 : Math.round(e.amount * UNIT_WEIGHT[e.itemType]) || 10;
     weights.set(e.date, w);
   }
   const out = new Map<string, MediaType>();
@@ -156,7 +136,7 @@ export function goalPace(lib: Library, g: Goal, now = new Date()) {
   else status = diff > 0 ? 'ahead' : 'behind';
   const unit = g.metric === 'count' ? '' : ` ${g.metric}`;
   let label = '';
-  if (status === 'done') label = 'Cleared';
+  if (status === 'done') label = 'Done';
   else if (status === 'on') label = 'On pace';
   else label = `${Math.round(Math.abs(diff)).toLocaleString()}${unit} ${status}`;
   let note = '';
@@ -171,66 +151,8 @@ export function goalPace(lib: Library, g: Goal, now = new Date()) {
   return { value, expected, status, label, note, frac, pct: Math.min(1, value / g.target) };
 }
 
-/* ---------------- Badges ---------------- */
-
-export interface Badge {
-  id: string;
-  name: string;
-  short: string;
-  desc: string;
-  color: string;
-  progress: number; // 0..1
-}
-
-export function badges(lib: Library): Badge[] {
-  const all = join(lib);
-  const done = all.filter((e) => e.status === 'done');
-  const count = (t: MediaType) => done.filter((e) => e.item.type === t).length;
-  const genres = new Set(done.flatMap((e) => e.item.genres));
-  const st = streak(lib);
-  const byDay = (t: MediaType, kind: 'progress' | 'finish') => {
-    const m = new Map<string, number>();
-    for (const e of lib.events) if (e.itemType === t && e.kind === kind && !e.approx) m.set(e.date, (m.get(e.date) ?? 0) + e.amount);
-    return Math.max(0, ...m.values());
-  };
-  const monthsAllFour = (() => {
-    const m = new Map<string, Set<MediaType>>();
-    for (const e of done) {
-      const k = e.finishedOn!.slice(0, 7);
-      m.set(k, (m.get(k) ?? new Set()).add(e.item.type));
-    }
-    return Math.max(0, ...[...m.values()].map((s) => s.size));
-  })();
-  // best single year: months with a finish
-  const monthsByYear = new Map<number, Set<string>>();
-  for (const e of done) {
-    const y = yearOf(e.finishedOn);
-    monthsByYear.set(y, (monthsByYear.get(y) ?? new Set()).add(e.finishedOn!.slice(5, 7)));
-  }
-  const monthsThisYear = Math.max(0, ...[...monthsByYear.values()].map((m) => m.size));
-  const p = (v: number, n: number) => Math.min(1, v / n);
-  const B = (id: string, name: string, short: string, desc: string, color: string, progress: number): Badge => ({ id, name, short, desc, color, progress });
-  return [
-    B('first', 'First Keepsake', '1', 'Finish anything', 'var(--block)', p(done.length, 1)),
-    B('book1', 'Bookworm I', 'B1', 'Finish 5 books', 'var(--book)', p(count('book'), 5)),
-    B('book2', 'Bookworm II', 'B2', 'Finish 15 books', 'var(--book)', p(count('book'), 15)),
-    B('book3', 'Bookworm III', 'B3', 'Finish 40 books', 'var(--book)', p(count('book'), 40)),
-    B('binge', 'Binge Lord', 'BL', 'Watch 4 episodes in one day', 'var(--tv)', p(byDay('tv', 'progress'), 4)),
-    B('double', 'Double Feature', '2X', 'Two movies in one day', 'var(--movie)', p(byDay('movie', 'finish'), 2)),
-    B('cinephile', 'Cinephile', 'CI', 'Finish 25 movies', 'var(--movie)', p(count('movie'), 25)),
-    B('marathon', 'Marathon', 'MA', 'Play 6 hours in one day', 'var(--game)', p(byDay('game', 'progress'), 6)),
-    B('completionist', 'Completionist', '100', 'Finish 5 games', 'var(--game)', p(count('game'), 5)),
-    B('hopper', 'Genre Hopper', 'GH', 'Finish things in 10 genres', 'var(--movie)', p(genres.size, 10)),
-    B('polymath', 'Polymath', 'PM', 'All four media types in one month', 'var(--block)', p(monthsAllFour, 4)),
-    B('streak7', 'Hot Streak', '7', 'Log something 7 days in a row', 'var(--flame)', p(st.longest, 7)),
-    B('streak30', 'On Fire', '30', '30-day streak', 'var(--flame)', p(st.longest, 30)),
-    B('streak100', 'Unstoppable', '100', '100-day streak', 'var(--flame)', p(st.longest, 100)),
-    B('classic', 'Classic Era', 'CE', 'Finish something from before 1980', 'var(--muted)', p(done.filter((e) => (e.item.year ?? 9999) < 1980).length, 1)),
-    B('repeat', 'Comfort Zone', 'RW', 'Finish a reread or rewatch', 'var(--tv)', p(done.filter((e) => e.isRepeat).length, 1)),
-    B('critic', 'Critic', 'CR', 'Rate 25 things', 'var(--block)', p(done.filter((e) => e.rating).length, 25)),
-    B('fullyear', 'Every Month', '12', 'Finish something in every month of a year', 'var(--game)', p(monthsThisYear, 12)),
-  ];
-}
+/** The media types finished in a month, given as "YYYY-MM". */
+export const monthMedia = (lib: Library, month: string) => new Set(join(lib).filter((e) => e.status === 'done' && e.finishedOn?.startsWith(month)).map((e) => e.item.type));
 
 /* ---------------- Insights ---------------- */
 
@@ -399,8 +321,7 @@ export function yearReview(lib: Library, year: number) {
     .sort((a, b) => (b.rating ?? 0) + (b.favorite ? 0.25 : 0) - ((a.rating ?? 0) + (a.favorite ? 0.25 : 0)))
     .slice(0, 5);
 
-  const quests = lib.goals.filter((g) => g.year === year).map((g) => ({ goal: g, value: goalValue(lib, g), hit: goalValue(lib, g) >= g.target }));
-  const xp = lib.events.filter((e) => yearOf(e.date) === year).reduce((s, e) => s + eventXP(e), 0);
+  const goals = lib.goals.filter((g) => g.year === year).map((g) => ({ goal: g, value: goalValue(lib, g), hit: goalValue(lib, g) >= g.target }));
   const first = [...done].sort((a, b) => a.finishedOn!.localeCompare(b.finishedOn!))[0];
 
   return {
@@ -415,9 +336,8 @@ export function yearReview(lib: Library, year: number) {
     weekday: wd ? DAYS[wd[0]] : undefined,
     picks,
     genres: topGenres(lib, year, 5),
-    quests,
+    goals,
     persona: persona(done),
-    xp,
     first,
   };
 }

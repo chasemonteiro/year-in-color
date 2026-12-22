@@ -64,6 +64,29 @@ export interface Goal {
   title: string;
 }
 
+/** Roughly how long a quest takes. One of each is open at a time. */
+export type QuestSlot = 'evening' | 'week' | 'month';
+export const QUEST_SLOTS: QuestSlot[] = ['evening', 'week', 'month'];
+
+/** An open quest, or a badge once it's cleared. */
+export interface Quest {
+  id?: number;
+  /** Which quest it is, from lib/quests.ts. Also decides the badge's name and art. */
+  kind: string;
+  /** Missing on badges carried over from before the quest board. */
+  slot?: QuestSlot;
+  status: 'open' | 'cleared' | 'skipped';
+  /** The entry it asks you to do something with, if it's about one title. */
+  entryId?: number;
+  dealtAt?: string;
+  clearedOn?: string; // YYYY-MM-DD
+  /** What earned the badge, in words. Written once so it survives later edits. */
+  earned?: string;
+  earnedBy?: number;
+  /** 0 until the cleared screen has been shown. */
+  seen?: 0 | 1;
+}
+
 /** What you wrote at the end of a year. */
 export interface Reflection {
   year: number;

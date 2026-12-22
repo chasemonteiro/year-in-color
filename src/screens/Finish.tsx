@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { db, monthOf, thisMonth, today } from '../db';
 import { finishEntry } from '../lib/actions';
 import { GENRES } from '../lib/genres';
-import { badges, levelInfo, totalXP, type Library } from '../lib/stats';
+import { badgeName } from '../lib/quests';
+import { finishedIn, goalPace, type Library } from '../lib/stats';
+import { BadgeArt } from '../components/BadgeArt';
 import { Cover, Icon, Sheet, Stars, TagInput, diag, toast } from '../components/ui';
 import { TYPE_META, type Entry, type Item } from '../types';
 import type { Nav } from '../App';
@@ -59,8 +61,6 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
   const save = async () => {
     if (saving || dateError) return;
     setSaving(true);
-    const xpBefore = totalXP(lib);
-    const badgesBefore = new Set(badges(lib).filter((b) => b.progress >= 1).map((b) => b.id));
     diag(`finish save entry ${entryId} start=${startUnknown ? '?' : started} end=${date}${monthOnly ? '(month)' : ''} genres=${genres.join('|')}`);
     try {
       await db.items.update(item.id!, { genres });
@@ -75,7 +75,7 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
       toast('Saved');
       nav.close();
     }
-    else nav.keepsake({ entryId, xpBefore, badgesBefore });
+    else nav.keepsake({ entryId });
   };
 
   return (
@@ -161,8 +161,6 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
 
 export interface KeepsakeInfo {
   entryId: number;
-  xpBefore: number;
-  badgesBefore: Set<string>;
 }
 
 export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library; nav: Nav }) {
@@ -170,12 +168,10 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
   const item = entry ? lib.items.get(entry.itemId) : undefined;
   const number = useLiveQuery(() => db.entries.where('status').equals('done').count(), []);
   if (!entry || !item) return null;
-  const xpNow = totalXP(lib);
-  const lvl = levelInfo(xpNow);
-  const before = levelInfo(info.xpBefore);
-  const all = badges(lib);
-  const newBadge = all.find((b) => b.progress >= 1 && !info.badgesBefore.has(b.id));
-  const nextBadge = all.filter((b) => b.progress < 1).sort((a, b) => b.progress - a.progress)[0];
+  const cleared = lib.quests.filter((q) => q.status === 'cleared' && q.seen === 0 && q.earnedBy === entry.id);
+  const year = Number((entry.finishedOn ?? today()).slice(0, 4));
+  const goal = lib.goals.find((g) => g.year === year && g.metric === 'count' && g.mediaType === item.type) ?? lib.goals.find((g) => g.year === year && g.metric === 'count' && g.mediaType === 'all');
+  const pace = goal && goalPace(lib, goal);
   const color = TYPE_META[item.type].color;
   const monthOnly = entry.finishPrecision === 'month';
   const stub = (d?: string) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', monthOnly ? { month: 'short', year: 'numeric' } : { month: 'short', day: '2-digit' }).toUpperCase() : '');
@@ -218,25 +214,24 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
       </div>
 
       <div className="stack" style={{ marginTop: 30, width: '100%', maxWidth: 360, gap: 10 }}>
-        <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)' }}>
-          <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--lime)', minWidth: 84, animation: 'pop .5s .4s both' }}>+{xpNow - info.xpBefore} XP</span>
-          <div className="stack" style={{ flex: 1, gap: 5 }}>
-            <span style={{ fontSize: 12, color: 'var(--blockmuted)' }}>
-              {lvl.level > before.level ? `Level up! Now level ${lvl.level}` : `Level ${lvl.level} · ${lvl.toNext.toLocaleString()} XP to go`}
-            </span>
-            <div className="bar" style={{ background: 'var(--blockline)' }}><span style={{ width: `${lvl.pct * 100}%`, background: 'var(--lime)' }} /></div>
+        {cleared.map((q) => (
+          <div key={q.id} className="row" style={{ gap: 12, padding: '10px 14px', borderRadius: 14, background: 'var(--lime)', color: 'var(--ink)' }}>
+            <span style={{ animation: 'pop .5s .4s both' }}><BadgeArt kind={q.kind} size={44} /></span>
+            <div className="stack" style={{ gap: 1 }}>
+              <span style={{ fontSize: 12 }}>Quest cleared</span>
+              <span style={{ fontWeight: 700, fontSize: 16 }}>{badgeName(q.kind)}</span>
+            </div>
           </div>
-        </div>
+        ))}
         <div className="grid2">
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)', gap: 6 }}>
             <span style={{ fontSize: 11, color: 'var(--blockmuted)' }}>{monthOnly ? `Dot on ${new Date(entry.finishedOn + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' })}'s row` : entry.finishedOn === today() ? "Today's square" : `Square for ${stub(entry.finishedOn)}`}</span>
             <div className="row"><span style={{ width: 22, height: 22, borderRadius: 4, background: color, animation: 'pop .5s .6s both' }} /><span style={{ fontWeight: 600, fontSize: 14 }}>{monthOnly ? 'Added' : 'Colored in'}</span></div>
           </div>
-          <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: newBadge ? 'var(--lime)' : 'var(--dark2)', color: newBadge ? 'var(--ink)' : undefined, gap: 6 }}>
-            <span style={{ fontSize: 11, opacity: 0.75 }}>{newBadge ? 'Badge unlocked!' : 'Next badge'}</span>
-            <span style={{ fontWeight: 700, fontSize: 14 }}>{(newBadge ?? nextBadge)?.name}</span>
-            {!newBadge && nextBadge && <div className="bar" style={{ background: 'var(--blockline)', height: 6 }}><span style={{ width: `${nextBadge.progress * 100}%`, background: nextBadge.color }} /></div>}
-            {newBadge && <span style={{ fontSize: 11 }}>{newBadge.desc}</span>}
+          <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)', gap: 6 }}>
+            <span style={{ fontSize: 11, color: 'var(--blockmuted)' }}>{goal ? goal.title : `Finished in ${year}`}</span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>{goal && pace ? `${pace.value} of ${goal.target}` : finishedIn(lib, year).length}</span>
+            {pace && <div className="bar" style={{ background: 'var(--blockline)', height: 6 }}><span style={{ width: `${pace.pct * 100}%`, background: 'var(--lime)' }} /></div>}
           </div>
         </div>
       </div>
