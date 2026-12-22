@@ -11,9 +11,11 @@ import { Add } from './screens/Add';
 import { Settings } from './screens/Settings';
 import { EntrySheet } from './screens/EntrySheet';
 import { Review } from './screens/Review';
+import { Recap } from './screens/Recap';
 import { PickSheet } from './screens/PickSheet';
 import type { MediaType } from './types';
 import { finishedIn } from './lib/stats';
+import { dueRecap, hasRecap } from './lib/recap';
 import { getSetting, setSetting, today } from './db';
 import { FinishSheet, Keepsake, type KeepsakeInfo } from './screens/Finish';
 
@@ -25,6 +27,7 @@ type Overlay =
   | { kind: 'finish'; id: number }
   | { kind: 'keepsake'; info: KeepsakeInfo }
   | { kind: 'review'; year: number }
+  | { kind: 'recap'; month: string }
   | { kind: 'pick'; type: MediaType | 'all' }
   | null;
 
@@ -36,6 +39,7 @@ export interface Nav {
   finish: (id: number) => void;
   keepsake: (info: KeepsakeInfo) => void;
   review: (year: number) => void;
+  recap: (month: string) => void;
   pick: (type: MediaType | 'all') => void;
   close: () => void;
 }
@@ -78,6 +82,7 @@ export default function App() {
     finish: (id) => setOverlay({ kind: 'finish', id }),
     keepsake: (info) => setOverlay({ kind: 'keepsake', info }),
     review: (year) => setOverlay({ kind: 'review', year }),
+    recap: (month) => setOverlay({ kind: 'recap', month }),
     pick: (type) => setOverlay({ kind: 'pick', type }),
     close: () => setOverlay(null),
   };
@@ -103,6 +108,16 @@ export default function App() {
         setSetting(`reviewSeen-${y}`, new Date().toISOString());
         setOverlay((o) => o ?? { kind: 'review', year: y });
       }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, day]);
+
+  // The monthly recap opens by itself once, in the first week of the next month.
+  useEffect(() => {
+    const month = dueRecap();
+    if (!lib || !month || !hasRecap(lib, month)) return;
+    getSetting(`recapSeen-${month}`).then((seen) => {
+      if (!seen) setOverlay((o) => o ?? { kind: 'recap', month });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, day]);
@@ -138,6 +153,7 @@ export default function App() {
       {overlay?.kind === 'finish' && <FinishSheet key={overlay.id} entryId={overlay.id} lib={lib} nav={nav} />}
       {overlay?.kind === 'keepsake' && <Keepsake info={overlay.info} lib={lib} nav={nav} />}
       {overlay?.kind === 'review' && <Review lib={lib} year={overlay.year} onClose={nav.close} />}
+      {overlay?.kind === 'recap' && <Recap key={overlay.month} lib={lib} month={overlay.month} onClose={nav.close} />}
       {overlay?.kind === 'pick' && <PickSheet lib={lib} type={overlay.type} nav={nav} />}
       <Toaster />
     </div>

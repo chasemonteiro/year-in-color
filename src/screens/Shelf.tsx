@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { join, yearOf, type Library } from '../lib/stats';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { Cover, Icon } from '../components/ui';
-import { MEDIA_TYPES, TYPE_META, type MediaType } from '../types';
+import { MEDIA_TYPES, MONTHS, TYPE_META, type MediaType } from '../types';
 import type { Nav } from '../App';
 
 type Joined = ReturnType<typeof join>[number];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** The Log: an Up next strip for the want list, then a month-by-month diary of finishes. */
 export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {

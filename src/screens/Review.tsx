@@ -1,77 +1,23 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { dayColors, monthMarkers, yearReview, type Library } from '../lib/stats';
-import { Cover, Icon, Stars } from '../components/ui';
+import { useState } from 'react';
+import { dayColors, hasTime, monthMarkers, yearReview, type Library } from '../lib/stats';
+import { Big, Line, PickRow, Story, TimeSpent, type Slide } from '../components/Story';
 import { YearPoster } from '../components/YearPoster';
 import { LookingAhead, LookingBack } from './YearAhead';
 import { GoalForm } from './Quests';
-import { MEDIA_TYPES, TYPE_META } from '../types';
+import { MEDIA_TYPES, MONTHS, TYPE_META } from '../types';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const n = (x: number) => x.toLocaleString();
 
-interface Slide {
-  bg: string;
-  fg?: string;
-  body: ReactNode;
-  /** Has fields or buttons: scrolls, and taps don't turn the page. */
-  interactive?: boolean;
-}
-
-/** Full-screen, tap-through story of a year. Tap right to go on, left to go back. */
+/** Tap-through story of a year, ending with a look back and next year's goals. */
 export function Review({ lib, year, onClose }: { lib: Library; year: number; onClose: () => void }) {
-  const r = yearReview(lib, year);
-  const [i, setI] = useState(0);
   const [addingGoal, setAddingGoal] = useState(false);
-  const slides = buildSlides(lib, r, () => setAddingGoal(true));
-  const last = slides.length - 1;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (addingGoal || (e.target instanceof Element && e.target.closest('input, textarea'))) return;
-      if (e.key === 'ArrowRight') setI((v) => Math.min(last, v + 1));
-      if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1));
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [last, onClose, addingGoal]);
-  const s = slides[i];
-  const tap = (e: React.MouseEvent) => {
-    const x = e.clientX / window.innerWidth;
-    if (x < 0.3) setI(Math.max(0, i - 1));
-    else if (i < last) setI(i + 1);
-  };
-
+  const slides = buildSlides(lib, yearReview(lib, year), () => setAddingGoal(true));
   return (
-    <div role="dialog" aria-label={`${year} in review`} style={{ position: 'fixed', inset: 0, zIndex: 60, background: s.bg, color: s.fg ?? '#fff', transition: 'background .4s', display: 'flex', flexDirection: 'column', paddingTop: 'max(14px, env(safe-area-inset-top))', paddingBottom: 'max(18px, env(safe-area-inset-bottom))' }}>
-      <div className="row" style={{ gap: 4, padding: '0 14px' }}>
-        {slides.map((_, k) => (
-          <span key={k} style={{ flex: 1, height: 3, borderRadius: 2, background: k <= i ? 'currentColor' : 'rgba(127,127,127,.35)', opacity: k <= i ? 0.9 : 1 }} />
-        ))}
-      </div>
-      <div className="between" style={{ padding: '10px 14px 0' }}>
-        <span className="eyebrow" style={{ color: 'inherit', opacity: 0.75 }}>{year} in review</span>
-        <button onClick={onClose} aria-label="Close review" style={{ border: 0, background: 'none', color: 'inherit', padding: 6 }}>
-          <Icon name="close" />
-        </button>
-      </div>
-      <div key={i} onClick={s.interactive ? undefined : tap} style={{ flex: 1, minHeight: 0, animation: 'rise .45s ease both', ...(s.interactive ? { padding: '22px 22px 16px', overflowY: 'auto', overscrollBehavior: 'contain' } : { padding: '10px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center', overflow: 'hidden' }) }}>
-        {s.body}
-      </div>
-      <div className="between" style={{ padding: '0 22px' }}>
-        <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label="Back" style={{ border: 0, background: 'none', color: 'inherit', opacity: i === 0 ? 0 : 0.7, fontSize: 14, padding: 8 }}>‹ Back</button>
-        {i < last ? (
-          <button onClick={() => setI(i + 1)} aria-label="Next" style={{ border: 0, background: 'none', color: 'inherit', fontSize: 14, fontWeight: 700, padding: 8 }}>Next ›</button>
-        ) : (
-          <button onClick={onClose} className="btn" style={{ background: 'var(--lime)', color: 'var(--block)', border: 0 }}>Onward to {year + 1}</button>
-        )}
-      </div>
+    <Story title={`${year} in review`} slides={slides} doneLabel={`Onward to ${year + 1}`} keysOff={addingGoal} onClose={onClose}>
       {addingGoal && <GoalForm goal={null} year={year + 1} onClose={() => setAddingGoal(false)} />}
-    </div>
+    </Story>
   );
 }
-
-const Big = ({ children, size = 96 }: { children: ReactNode; size?: number }) => <div className="display" style={{ fontSize: Math.round(size * 0.68), lineHeight: 0.98 }}>{children}</div>;
-const Line = ({ children, o = 0.85 }: { children: ReactNode; o?: number }) => <p style={{ fontSize: 17, lineHeight: 1.4, margin: '14px 0 0', opacity: o }}>{children}</p>;
 
 function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoal: () => void): Slide[] {
   const out: Slide[] = [];
@@ -109,29 +55,7 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
       </>
     ),
   });
-  const time: [string, string][] = [];
-  if (r.pages) time.push([n(r.pages), 'pages read']);
-  if (r.listenHours) time.push([n(r.listenHours), 'hours of audiobooks']);
-  if (r.episodes) time.push([n(r.episodes), r.episodes === 1 ? 'episode' : 'episodes']);
-  if (r.movieHours) time.push([n(r.movieHours), 'hours of movies']);
-  if (r.gameHours) time.push([n(r.gameHours), 'hours played']);
-  if (time.length)
-    out.push({
-      bg: 'var(--tv)',
-      body: (
-        <>
-          <span className="eyebrow" style={{ color: 'inherit' }}>Where the time went</span>
-          <div className="stack" style={{ gap: 18, marginTop: 16 }}>
-            {time.map(([v, l]) => (
-              <div key={l}>
-                <Big size={72}>{v}</Big>
-                <span style={{ fontSize: 17, opacity: 0.85 }}>{l}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      ),
-    });
+  if (hasTime(r.time)) out.push({ bg: 'var(--tv)', body: <TimeSpent time={r.time} /> });
   const maxM = Math.max(1, ...r.months);
   out.push({
     bg: 'var(--book)',
@@ -158,17 +82,7 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
         <>
           <span className="eyebrow" style={{ color: 'inherit' }}>Your top picks</span>
           <div className="stack" style={{ gap: 10, marginTop: 14 }}>
-            {r.picks.map((e, k) => (
-              <div key={e.id} className="row" style={{ gap: 12 }}>
-                <span className="display" style={{ fontSize: 21, width: 20 }}>{k + 1}</span>
-                <span style={{ borderRadius: 6, boxShadow: "0 0 0 2px rgba(255,255,255,.85)", display: "flex" }}><Cover item={e.item} w={40} h={58} /></span>
-                <span className="stack" style={{ gap: 2, minWidth: 0, flex: 1 }}>
-                  <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.item.title}{e.favorite ? ' ♥' : ''}</span>
-                  <span style={{ fontSize: 12, opacity: 0.8 }}>{TYPE_META[e.item.type].label}{e.item.creator ? ` · ${e.item.creator}` : ''}</span>
-                </span>
-                {e.rating ? <Stars value={e.rating} size={14} /> : null}
-              </div>
-            ))}
+            {r.picks.map((e, k) => <PickRow key={e.id} e={e} rank={k + 1} />)}
           </div>
         </>
       ),
