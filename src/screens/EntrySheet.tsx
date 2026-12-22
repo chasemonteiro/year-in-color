@@ -39,11 +39,11 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
       <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
         <Cover item={item} w={72} h={104} />
         <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-          <span className="eyebrow" style={{ color: m.color }}>
+          <span className="eyebrow">
             {m.label}
             {item.season ? ` · Season ${item.season}` : ''} · {{ want: 'Want', active: 'In progress', done: 'Finished', dropped: 'Dropped' }[entry.status]}
           </span>
-          <h2 className="serif" style={{ fontSize: 28, lineHeight: 1.05 }}>{item.title}</h2>
+          <h2 className="display" style={{ fontSize: 21, lineHeight: 1.05 }}>{item.title}</h2>
           <span className="muted" style={{ fontSize: 12 }}>{[item.creator, item.year, entry.platform].filter(Boolean).join(' · ')}</span>
           {item.genres.length > 0 && <span className="muted" style={{ fontSize: 12 }}>{item.genres.join(', ')}</span>}
           {entry.status === 'done' && <Stars value={entry.rating} size={20} />}
@@ -53,7 +53,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
       {entry.status === 'done' && (
         <div className="stack" style={{ marginTop: 14, fontSize: 14 }}>
           <span>Finished {entry.finishPrecision === 'month' ? `in ${fmtFinish(entry.finishedOn, 'month')}` : fmtFinish(entry.finishedOn) + ' ' + entry.finishedOn?.slice(0, 4)}{entry.startedOn ? ` · started ${fmtFinish(entry.startedOn)} ${entry.startedOn.slice(0, 4)}` : entry.startUnknown ? ' · start date unknown' : ''}{entry.isRepeat ? ' · repeat' : ''}</span>
-          {entry.note && <span className="serif italic" style={{ fontSize: 18 }}>"{entry.note}"</span>}
+          {entry.note && <span className="display italic" style={{ fontSize: 14 }}>"{entry.note}"</span>}
           {entry.tags.length > 0 && <div className="chips">{entry.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
         </div>
       )}
@@ -97,7 +97,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
           {entry.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'dropped').then(nav.close)}>Drop it</button>}
           {entry.status === 'dropped' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'active').then(nav.close)}>Pick back up</button>}
           {confirmDelete ? (
-            <button className="btn" style={{ flex: 1, borderColor: '#B91C1C', color: '#B91C1C' }} onClick={() => Date.now() - confirmDelete > 700 && deleteEntry(entry.id!).then(nav.close)}>Really delete?</button>
+            <button className="btn" style={{ flex: 1, borderColor: 'var(--danger)', color: 'var(--danger)' }} onClick={() => Date.now() - confirmDelete > 700 && deleteEntry(entry.id!).then(nav.close)}>Really delete?</button>
           ) : (
             <button className="btn" style={{ flex: 1, border: 0 }} onClick={() => setConfirmDelete(Date.now())}>Delete</button>
           )}

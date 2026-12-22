@@ -23,18 +23,18 @@ export function LookingBack({ year, favorite }: { year: number; favorite?: strin
   };
   return (
     <>
-      <span className="eyebrow" style={{ color: '#BFD3F2' }}>Looking back</span>
-      <h2 className="serif" style={{ fontSize: 44, lineHeight: 0.95, marginTop: 6 }}>Before you go…</h2>
+      <span className="eyebrow" style={{ color: 'inherit' }}>Looking back</span>
+      <h2 className="display" style={{ fontSize: 33, lineHeight: 0.95, marginTop: 6 }}>Before you go…</h2>
       {before?.intention && <p style={{ margin: '12px 0 0', fontSize: 15, lineHeight: 1.4, opacity: 0.85 }}>A year ago you wanted: <i>{before.intention}</i></p>}
       {r && (
         <div className="stack" style={{ gap: 18, marginTop: 20 }}>
           <label className="field" style={{ fontSize: 16 }}>
             What will you remember from {year}?
-            <textarea className="input" rows={3} maxLength={400} style={{ color: '#17150F', fontWeight: 400 }} placeholder={favorite ? `Maybe ${favorite}?` : 'A favorite, a surprise, a late night…'} value={r.highlight} onChange={(e) => change({ highlight: e.target.value })} />
+            <textarea className="input" rows={3} maxLength={400} style={{ color: 'var(--block)', fontWeight: 400 }} placeholder={favorite ? `Maybe ${favorite}?` : 'A favorite, a surprise, a late night…'} value={r.highlight} onChange={(e) => change({ highlight: e.target.value })} />
           </label>
           <label className="field" style={{ fontSize: 16 }}>
             What do you want more of in {year + 1}?
-            <textarea className="input" rows={2} maxLength={200} style={{ color: '#17150F', fontWeight: 400 }} placeholder="Longer books, fewer half-watched shows…" value={r.intention} onChange={(e) => change({ intention: e.target.value })} />
+            <textarea className="input" rows={2} maxLength={200} style={{ color: 'var(--block)', fontWeight: 400 }} placeholder="Longer books, fewer half-watched shows…" value={r.intention} onChange={(e) => change({ intention: e.target.value })} />
           </label>
         </div>
       )}
@@ -58,7 +58,7 @@ export function LookingAhead({ lib, year, onCustom }: { lib: Library; year: numb
   return (
     <>
       <span className="eyebrow" style={{ color: 'var(--lime)' }}>Looking ahead</span>
-      <h2 className="serif" style={{ fontSize: 44, lineHeight: 0.95, marginTop: 6 }}>Goals for {next}</h2>
+      <h2 className="display" style={{ fontSize: 33, lineHeight: 0.95, marginTop: 6 }}>Goals for {next}</h2>
       <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: 1.4, opacity: 0.8 }}>Tap the ones you want. They'll be your {next} quests.</p>
       <div className="stack" style={{ gap: 8, marginTop: 18 }}>
         {rows.map(({ key, goal, idea }) => (
@@ -71,7 +71,7 @@ export function LookingAhead({ lib, year, onCustom }: { lib: Library; year: numb
           />
         ))}
         {extras.map((g) => <GoalRow key={g.id} goal={g} title={g.title} onToggle={() => db.goals.delete(g.id!)} />)}
-        <button onClick={onCustom} style={{ minHeight: 48, borderRadius: 14, border: '1.5px dashed #6B6455', background: 'none', color: 'inherit', fontSize: 14, fontWeight: 600 }}>+ Something else</button>
+        <button onClick={onCustom} style={{ minHeight: 48, borderRadius: 14, border: '1.5px dashed var(--blockline)', background: 'none', color: 'inherit', fontSize: 14, fontWeight: 600 }}>+ Something else</button>
       </div>
     </>
   );
@@ -81,12 +81,12 @@ function GoalRow({ goal, title, note, onToggle }: { goal?: Goal; title: string; 
   const step = goal ? GOAL_STEP[goal.metric] : 0;
   const stepper = { width: 40, height: 44, border: 0, background: 'none', color: 'var(--lime)', fontSize: 24, lineHeight: 1 } as const;
   return (
-    <div className="row" style={{ gap: 0, minHeight: 60, borderRadius: 14, background: '#2A2620', border: `1.5px solid ${goal ? 'var(--lime)' : 'transparent'}` }}>
+    <div className="row" style={{ gap: 0, minHeight: 60, borderRadius: 14, background: 'var(--dark2)', border: `1.5px solid ${goal ? 'var(--lime)' : 'transparent'}` }}>
       <button onClick={onToggle} aria-pressed={!!goal} className="row" style={{ flex: 1, minWidth: 0, minHeight: 56, gap: 12, padding: '8px 4px 8px 12px', border: 0, background: 'none', color: 'inherit', textAlign: 'left' }}>
-        <span aria-hidden style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 999, background: goal ? 'var(--lime)' : 'none', border: goal ? 0 : '1.5px solid #8A8271', color: '#17150F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800 }}>{goal ? '✓' : ''}</span>
+        <span aria-hidden style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 999, background: goal ? 'var(--lime)' : 'none', border: goal ? 0 : '1.5px solid var(--blockmuted)', color: 'var(--block)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800 }}>{goal ? '✓' : ''}</span>
         <span className="stack" style={{ gap: 1, minWidth: 0 }}>
           <span style={{ fontSize: 16, fontWeight: 600 }}>{title}</span>
-          {note && <span style={{ fontSize: 12, color: '#C9C1AE' }}>{note}</span>}
+          {note && <span style={{ fontSize: 12, color: 'var(--blockmuted)' }}>{note}</span>}
         </span>
       </button>
       {goal && step > 0 && (

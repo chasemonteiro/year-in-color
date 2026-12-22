@@ -62,7 +62,7 @@ export function Review({ lib, year, onClose }: { lib: Library; year: number; onC
         {i < last ? (
           <button onClick={() => setI(i + 1)} aria-label="Next" style={{ border: 0, background: 'none', color: 'inherit', fontSize: 14, fontWeight: 700, padding: 8 }}>Next ›</button>
         ) : (
-          <button onClick={onClose} className="btn" style={{ background: 'var(--lime)', color: '#17150F', border: 0 }}>Onward to {year + 1}</button>
+          <button onClick={onClose} className="btn" style={{ background: 'var(--lime)', color: 'var(--block)', border: 0 }}>Onward to {year + 1}</button>
         )}
       </div>
       {addingGoal && <GoalForm goal={null} year={year + 1} onClose={() => setAddingGoal(false)} />}
@@ -70,19 +70,19 @@ export function Review({ lib, year, onClose }: { lib: Library; year: number; onC
   );
 }
 
-const Big = ({ children, size = 96 }: { children: ReactNode; size?: number }) => <div className="serif" style={{ fontSize: size, lineHeight: 0.9 }}>{children}</div>;
+const Big = ({ children, size = 96 }: { children: ReactNode; size?: number }) => <div className="display" style={{ fontSize: Math.round(size * 0.68), lineHeight: 0.98 }}>{children}</div>;
 const Line = ({ children, o = 0.85 }: { children: ReactNode; o?: number }) => <p style={{ fontSize: 17, lineHeight: 1.4, margin: '14px 0 0', opacity: o }}>{children}</p>;
 
 function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoal: () => void): Slide[] {
   const out: Slide[] = [];
   // Goals only make sense while the following year is still ahead or under way.
-  const ahead: Slide[] = r.year + 1 >= new Date().getFullYear() ? [{ bg: '#17150F', interactive: true, body: <LookingAhead lib={lib} year={r.year} onCustom={onCustomGoal} /> }] : [];
+  const ahead: Slide[] = r.year + 1 >= new Date().getFullYear() ? [{ bg: 'var(--block)', interactive: true, body: <LookingAhead lib={lib} year={r.year} onCustom={onCustomGoal} /> }] : [];
   if (r.total === 0) {
-    out.push({ bg: '#17150F', body: <><Big size={64}>{r.year}</Big><Line>Nothing finished this year, so there's not much to review. A fresh poster starts now.</Line></> });
+    out.push({ bg: 'var(--block)', body: <><Big size={64}>{r.year}</Big><Line>Nothing finished this year, so there's not much to review. A fresh poster starts now.</Line></> });
     return [...out, ...ahead];
   }
   out.push({
-    bg: '#17150F',
+    bg: 'var(--block)',
     body: (
       <>
         <span className="eyebrow" style={{ color: 'var(--lime)' }}>Your year, in color</span>
@@ -93,15 +93,15 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
     ),
   });
   out.push({
-    bg: '#F3EEE3',
-    fg: '#17150F',
+    bg: 'var(--bg)',
+    fg: 'var(--block)',
     body: (
       <>
         <span className="eyebrow">What you finished</span>
         <div className="stack" style={{ gap: 10, marginTop: 14 }}>
           {MEDIA_TYPES.map((t) => (
             <div key={t} className="row" style={{ gap: 14 }}>
-              <span className="serif" style={{ fontSize: 64, lineHeight: 1, width: 96, color: TYPE_META[t].color }}>{r.counts[t]}</span>
+              <span className="display" style={{ fontSize: 48, lineHeight: 1, width: 96 }}><span style={{ borderBottom: `7px solid ${TYPE_META[t].color}` }}>{r.counts[t]}</span></span>
               <span style={{ fontSize: 18 }}>{t === 'tv' ? (r.counts[t] === 1 ? 'TV season' : 'TV seasons') : r.counts[t] === 1 ? TYPE_META[t].label.toLowerCase() : TYPE_META[t].plural.toLowerCase()}</span>
             </div>
           ))}
@@ -117,10 +117,10 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
   if (r.gameHours) time.push([n(r.gameHours), 'hours played']);
   if (time.length)
     out.push({
-      bg: '#1B4F9C',
+      bg: 'var(--tv)',
       body: (
         <>
-          <span className="eyebrow" style={{ color: '#BFD3F2' }}>Where the time went</span>
+          <span className="eyebrow" style={{ color: 'inherit' }}>Where the time went</span>
           <div className="stack" style={{ gap: 18, marginTop: 16 }}>
             {time.map(([v, l]) => (
               <div key={l}>
@@ -134,14 +134,14 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
     });
   const maxM = Math.max(1, ...r.months);
   out.push({
-    bg: '#F0A202',
-    fg: '#17150F',
+    bg: 'var(--book)',
+    fg: 'var(--block)',
     body: (
       <>
-        <span className="eyebrow" style={{ color: '#5C3D00' }}>Your rhythm</span>
+        <span className="eyebrow" style={{ color: 'inherit' }}>Your rhythm</span>
         {r.busiest !== undefined && <><Big size={72}>{MONTHS[r.busiest]}</Big><Line>was your biggest month, with {r.months[r.busiest]} finished.</Line></>}
         <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 90, marginTop: 18 }} aria-hidden>
-          {r.months.map((m, k) => <span key={k} style={{ flex: 1, height: `${Math.max(4, (m / maxM) * 100)}%`, background: k === r.busiest ? '#17150F' : 'rgba(23,21,15,.3)', borderRadius: 3 }} />)}
+          {r.months.map((m, k) => <span key={k} style={{ flex: 1, height: `${Math.max(4, (m / maxM) * 100)}%`, background: k === r.busiest ? 'var(--block)' : 'rgba(38,48,127,.35)', borderRadius: 3 }} />)}
         </div>
         <div className="row" style={{ gap: 4, marginTop: 4 }}>{'JFMAMJJASOND'.split('').map((l, k) => <span key={k} style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: 700 }}>{l}</span>)}</div>
         <Line>
@@ -153,14 +153,14 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
   });
   if (r.picks.length)
     out.push({
-      bg: '#D7263D',
+      bg: 'var(--movie)',
       body: (
         <>
-          <span className="eyebrow" style={{ color: '#FFD3D9' }}>Your top picks</span>
+          <span className="eyebrow" style={{ color: 'inherit' }}>Your top picks</span>
           <div className="stack" style={{ gap: 10, marginTop: 14 }}>
             {r.picks.map((e, k) => (
               <div key={e.id} className="row" style={{ gap: 12 }}>
-                <span className="serif" style={{ fontSize: 28, width: 20 }}>{k + 1}</span>
+                <span className="display" style={{ fontSize: 21, width: 20 }}>{k + 1}</span>
                 <span style={{ borderRadius: 6, boxShadow: "0 0 0 2px rgba(255,255,255,.85)", display: "flex" }}><Cover item={e.item} w={40} h={58} /></span>
                 <span className="stack" style={{ gap: 2, minWidth: 0, flex: 1 }}>
                   <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.item.title}{e.favorite ? ' ♥' : ''}</span>
@@ -176,10 +176,10 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
   if (r.genres.length) {
     const gMax = Math.max(1, ...r.genres.map((g) => g.count));
     out.push({
-      bg: '#1A9E77',
+      bg: 'var(--game)',
       body: (
         <>
-          <span className="eyebrow" style={{ color: '#CFF1E5' }}>Your genres</span>
+          <span className="eyebrow" style={{ color: 'inherit' }}>Your genres</span>
           <Big size={64}>{r.genres[0].genre}</Big>
           <Line>led the way, with {r.genres[0].count} finished.</Line>
           <div className="stack" style={{ gap: 8, marginTop: 18 }}>
@@ -198,7 +198,7 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
   if (r.quests.length) {
     const hit = r.quests.filter((q) => q.hit).length;
     out.push({
-      bg: '#17150F',
+      bg: 'var(--block)',
       body: (
         <>
           <span className="eyebrow" style={{ color: 'var(--lime)' }}>Quests</span>
@@ -207,7 +207,7 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
           <div className="stack" style={{ gap: 10, marginTop: 18 }}>
             {r.quests.map((q) => (
               <div key={q.goal.id} className="row" style={{ gap: 10 }}>
-                <span style={{ width: 22, height: 22, borderRadius: 999, background: q.hit ? 'var(--lime)' : '#3D392F', color: '#17150F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800 }}>{q.hit ? '✓' : ''}</span>
+                <span style={{ width: 22, height: 22, borderRadius: 999, background: q.hit ? 'var(--lime)' : 'var(--blockline)', color: 'var(--block)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800 }}>{q.hit ? '✓' : ''}</span>
                 <span style={{ flex: 1, fontSize: 15 }}>{q.goal.title}</span>
                 <span style={{ fontSize: 13, opacity: 0.7 }}>{n(Math.round(q.value))} / {n(q.goal.target)}</span>
               </div>
@@ -218,24 +218,24 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
     });
   }
   out.push({
-    bg: '#2A2620',
+    bg: 'var(--block)',
     body: (
       <>
-        <span className="eyebrow" style={{ color: '#C9C1AE' }}>Your {r.year} persona</span>
+        <span className="eyebrow" style={{ color: 'var(--blockmuted)' }}>Your {r.year} persona</span>
         <Big size={58}>{r.persona.title}</Big>
         <Line>{r.persona.text}</Line>
         <div className="row" style={{ gap: 10, marginTop: 22 }}>
-          <span className="pill" style={{ background: 'var(--lime)', color: '#17150F', fontWeight: 700 }}>+{n(r.xp)} XP this year</span>
+          <span className="pill" style={{ background: 'var(--lime)', color: 'var(--block)', fontWeight: 700 }}>+{n(r.xp)} XP this year</span>
         </div>
       </>
     ),
   });
   out.push({
-    bg: '#F3EEE3',
-    fg: '#17150F',
+    bg: 'var(--bg)',
+    fg: 'var(--block)',
     body: (
       <>
-        <h2 className="h-display" style={{ fontSize: 44 }}>Your {r.year},<br /><span className="italic">in color.</span></h2>
+        <h2 className="h-display offset">Your {r.year},<br />in color.</h2>
         <div style={{ marginTop: 16 }}>
           <YearPoster year={r.year} colors={dayColors(lib, r.year)} markers={monthMarkers(lib, r.year)} />
         </div>
@@ -243,6 +243,6 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
       </>
     ),
   });
-  out.push({ bg: '#1B4F9C', interactive: true, body: <LookingBack year={r.year} favorite={r.picks[0]?.item.title} /> });
+  out.push({ bg: 'var(--tv)', interactive: true, body: <LookingBack year={r.year} favorite={r.picks[0]?.item.title} /> });
   return [...out, ...ahead];
 }

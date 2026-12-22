@@ -84,10 +84,10 @@ export interface Setting {
 }
 
 export const TYPE_META: Record<MediaType, { label: string; plural: string; color: string; unit: string; unitPlural: string; bump: string }> = {
-  book: { label: 'Book', plural: 'Books', color: '#F0A202', unit: 'percent', unitPlural: 'percent', bump: 'Update' },
-  tv: { label: 'TV', plural: 'TV', color: '#1B4F9C', unit: 'episode', unitPlural: 'episodes', bump: '+1 ep' },
-  movie: { label: 'Movie', plural: 'Movies', color: '#D7263D', unit: 'minute', unitPlural: 'minutes', bump: 'Finish' },
-  game: { label: 'Game', plural: 'Games', color: '#1A9E77', unit: 'hour', unitPlural: 'hours', bump: '+ hours' },
+  book: { label: 'Book', plural: 'Books', color: 'var(--book)', unit: 'percent', unitPlural: 'percent', bump: 'Update' },
+  tv: { label: 'TV', plural: 'TV', color: 'var(--tv)', unit: 'episode', unitPlural: 'episodes', bump: '+1 ep' },
+  movie: { label: 'Movie', plural: 'Movies', color: 'var(--movie)', unit: 'minute', unitPlural: 'minutes', bump: 'Finish' },
+  game: { label: 'Game', plural: 'Games', color: 'var(--game)', unit: 'hour', unitPlural: 'hours', bump: '+ hours' },
 };
 
 export const MEDIA_TYPES: MediaType[] = ['book', 'tv', 'movie', 'game'];

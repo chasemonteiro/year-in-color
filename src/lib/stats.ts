@@ -211,24 +211,24 @@ export function badges(lib: Library): Badge[] {
   const p = (v: number, n: number) => Math.min(1, v / n);
   const B = (id: string, name: string, short: string, desc: string, color: string, progress: number): Badge => ({ id, name, short, desc, color, progress });
   return [
-    B('first', 'First Keepsake', '1', 'Finish anything', '#17150F', p(done.length, 1)),
-    B('book1', 'Bookworm I', 'B1', 'Finish 5 books', '#F0A202', p(count('book'), 5)),
-    B('book2', 'Bookworm II', 'B2', 'Finish 15 books', '#F0A202', p(count('book'), 15)),
-    B('book3', 'Bookworm III', 'B3', 'Finish 40 books', '#F0A202', p(count('book'), 40)),
-    B('binge', 'Binge Lord', 'BL', 'Watch 4 episodes in one day', '#1B4F9C', p(byDay('tv', 'progress'), 4)),
-    B('double', 'Double Feature', '2X', 'Two movies in one day', '#D7263D', p(byDay('movie', 'finish'), 2)),
-    B('cinephile', 'Cinephile', 'CI', 'Finish 25 movies', '#D7263D', p(count('movie'), 25)),
-    B('marathon', 'Marathon', 'MA', 'Play 6 hours in one day', '#1A9E77', p(byDay('game', 'progress'), 6)),
-    B('completionist', 'Completionist', '100', 'Finish 5 games', '#1A9E77', p(count('game'), 5)),
-    B('hopper', 'Genre Hopper', 'GH', 'Finish things in 10 genres', '#D7263D', p(genres.size, 10)),
-    B('polymath', 'Polymath', 'PM', 'All four media types in one month', '#17150F', p(monthsAllFour, 4)),
-    B('streak7', 'Hot Streak', '7', 'Log something 7 days in a row', '#EA580C', p(st.longest, 7)),
-    B('streak30', 'On Fire', '30', '30-day streak', '#EA580C', p(st.longest, 30)),
-    B('streak100', 'Unstoppable', '100', '100-day streak', '#EA580C', p(st.longest, 100)),
-    B('classic', 'Classic Era', 'CE', 'Finish something from before 1980', '#6B6455', p(done.filter((e) => (e.item.year ?? 9999) < 1980).length, 1)),
-    B('repeat', 'Comfort Zone', 'RW', 'Finish a reread or rewatch', '#1B4F9C', p(done.filter((e) => e.isRepeat).length, 1)),
-    B('critic', 'Critic', 'CR', 'Rate 25 things', '#17150F', p(done.filter((e) => e.rating).length, 25)),
-    B('fullyear', 'Every Month', '12', 'Finish something in every month of a year', '#1A9E77', p(monthsThisYear, 12)),
+    B('first', 'First Keepsake', '1', 'Finish anything', 'var(--block)', p(done.length, 1)),
+    B('book1', 'Bookworm I', 'B1', 'Finish 5 books', 'var(--book)', p(count('book'), 5)),
+    B('book2', 'Bookworm II', 'B2', 'Finish 15 books', 'var(--book)', p(count('book'), 15)),
+    B('book3', 'Bookworm III', 'B3', 'Finish 40 books', 'var(--book)', p(count('book'), 40)),
+    B('binge', 'Binge Lord', 'BL', 'Watch 4 episodes in one day', 'var(--tv)', p(byDay('tv', 'progress'), 4)),
+    B('double', 'Double Feature', '2X', 'Two movies in one day', 'var(--movie)', p(byDay('movie', 'finish'), 2)),
+    B('cinephile', 'Cinephile', 'CI', 'Finish 25 movies', 'var(--movie)', p(count('movie'), 25)),
+    B('marathon', 'Marathon', 'MA', 'Play 6 hours in one day', 'var(--game)', p(byDay('game', 'progress'), 6)),
+    B('completionist', 'Completionist', '100', 'Finish 5 games', 'var(--game)', p(count('game'), 5)),
+    B('hopper', 'Genre Hopper', 'GH', 'Finish things in 10 genres', 'var(--movie)', p(genres.size, 10)),
+    B('polymath', 'Polymath', 'PM', 'All four media types in one month', 'var(--block)', p(monthsAllFour, 4)),
+    B('streak7', 'Hot Streak', '7', 'Log something 7 days in a row', 'var(--flame)', p(st.longest, 7)),
+    B('streak30', 'On Fire', '30', '30-day streak', 'var(--flame)', p(st.longest, 30)),
+    B('streak100', 'Unstoppable', '100', '100-day streak', 'var(--flame)', p(st.longest, 100)),
+    B('classic', 'Classic Era', 'CE', 'Finish something from before 1980', 'var(--muted)', p(done.filter((e) => (e.item.year ?? 9999) < 1980).length, 1)),
+    B('repeat', 'Comfort Zone', 'RW', 'Finish a reread or rewatch', 'var(--tv)', p(done.filter((e) => e.isRepeat).length, 1)),
+    B('critic', 'Critic', 'CR', 'Rate 25 things', 'var(--block)', p(done.filter((e) => e.rating).length, 25)),
+    B('fullyear', 'Every Month', '12', 'Finish something in every month of a year', 'var(--game)', p(monthsThisYear, 12)),
   ];
 }
 
@@ -282,31 +282,31 @@ export function insightCards(lib: Library, year: number): InsightCard[] {
   const bDays = avgDays(done.filter((e) => e.item.type === 'book'));
   if (gDays && bDays && bDays > 0) {
     const r = gDays / bDays;
-    cards.push({ big: `${r.toFixed(1)}×`, text: `${r >= 1 ? 'longer' : 'as long'} to finish a game than a book (${Math.round(gDays)} vs ${Math.round(bDays)} days).`, color: '#F0A202' });
+    cards.push({ big: `${r.toFixed(1)}×`, text: `${r >= 1 ? 'longer' : 'as long'} to finish a game than a book (${Math.round(gDays)} vs ${Math.round(bDays)} days).`, color: 'var(--book)' });
   } else if (bDays) {
-    cards.push({ big: `${Math.round(bDays)}d`, text: 'is how long a book usually takes you, start to finish.', color: '#F0A202' });
+    cards.push({ big: `${Math.round(bDays)}d`, text: 'is how long a book usually takes you, start to finish.', color: 'var(--book)' });
   }
   const loved = done.filter((e) => (e.rating ?? 0) >= 4.5 && e.finishPrecision !== 'month');
   if (loved.length >= 3) {
     const [d, n] = top(tally(loved.map((e) => new Date(e.finishedOn! + 'T12:00:00').getDay())))!;
-    cards.push({ big: DAYS[d].slice(0, 3), text: `is when you finish your favorites. ${n} of ${loved.length} top-rated things this year.`, color: '#FFFFFF' });
+    cards.push({ big: DAYS[d].slice(0, 3), text: `is when you finish your favorites. ${n} of ${loved.length} top-rated things this year.`, color: 'var(--card)' });
   }
   const repeats = done.filter((e) => e.isRepeat).length;
-  if (repeats) cards.push({ big: String(repeats), text: `comfort ${repeats === 1 ? 'reread or rewatch' : 'rereads and rewatches'} this year.`, color: '#FFFFFF' });
+  if (repeats) cards.push({ big: String(repeats), text: `comfort ${repeats === 1 ? 'reread or rewatch' : 'rereads and rewatches'} this year.`, color: 'var(--card)' });
   const byGenre = new Map<string, number[]>();
   for (const e of done) if (e.rating) for (const g of e.item.genres) byGenre.set(g, [...(byGenre.get(g) ?? []), e.rating]);
   const rated = [...byGenre.entries()].filter(([, r]) => r.length >= 3).map(([g, r]) => [g, r.reduce((a, b) => a + b, 0) / r.length] as const);
   if (rated.length >= 2) {
     rated.sort((a, b) => b[1] - a[1]);
-    cards.push({ big: `★${rated[0][1].toFixed(1)}`, text: `average for ${rated[0][0].toLowerCase()}, your best-rated genre. ${rated.at(-1)![0]} trails at ★${rated.at(-1)![1].toFixed(1)}.`, color: '#D7263D', dark: true });
+    cards.push({ big: `★${rated[0][1].toFixed(1)}`, text: `average for ${rated[0][0].toLowerCase()}, your best-rated genre. ${rated.at(-1)![0]} trails at ★${rated.at(-1)![1].toFixed(1)}.`, color: 'var(--movie)', dark: true });
   }
   const books = done.filter((e) => e.item.type === 'book');
   const audio = books.filter(isAudio).length;
-  if (books.length >= 3 && audio) cards.push({ big: `${Math.round((audio / books.length) * 100)}%`, text: 'of your books were audiobooks.', color: '#1A9E77', dark: true });
+  if (books.length >= 3 && audio) cards.push({ big: `${Math.round((audio / books.length) * 100)}%`, text: 'of your books were audiobooks.', color: 'var(--game)', dark: true });
   const hours =
     done.filter((e) => e.item.type === 'movie').reduce((s, e) => s + (e.item.length ?? 110), 0) / 60 +
     lib.events.filter((e) => yearOf(e.date) === year && e.itemType === 'tv' && e.kind === 'progress').reduce((s, e) => s + e.amount, 0) * 0.8;
-  if (hours > 5) cards.push({ big: `${Math.round(hours)}h`, text: 'of movies and TV watched this year (roughly).', color: '#1B4F9C', dark: true });
+  if (hours > 5) cards.push({ big: `${Math.round(hours)}h`, text: 'of movies and TV watched this year (roughly).', color: 'var(--tv)', dark: true });
   return cards;
 }
 

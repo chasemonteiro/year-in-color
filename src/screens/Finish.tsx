@@ -83,11 +83,11 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
       <div className="row" style={{ gap: 14 }}>
         <Cover item={item} w={52} h={74} />
         <div className="stack" style={{ gap: 2 }}>
-          <span className="eyebrow" style={{ color: TYPE_META[item.type].color }}>
+          <span className="eyebrow">
             {TYPE_META[item.type].label}
             {item.season ? ` · Season ${item.season}` : ''}
           </span>
-          <h2 className="serif" style={{ fontSize: 28, lineHeight: 1 }}>{item.title}</h2>
+          <h2 className="display" style={{ fontSize: 21, lineHeight: 1 }}>{item.title}</h2>
           
         </div>
       </div>
@@ -125,7 +125,7 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
           )}
           {monthOnly && <span className="muted" style={{ fontSize: 12 }}>Shows as a dot on that month's row of your poster. Counts for goals and stats, not streaks.</span>}
         </div>
-        {dateError && <p role="alert" style={{ margin: 0, color: '#B91C1C', fontSize: 13, fontWeight: 600 }}>{dateError}</p>}
+        {dateError && <p role="alert" style={{ margin: 0, color: 'var(--danger)', fontSize: 13, fontWeight: 600 }}>{dateError}</p>}
         <div className="between">
           <span style={{ fontWeight: 600 }}>Grade</span>
           <Stars value={rating} onChange={setRating} />
@@ -190,17 +190,17 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
 
   return (
     <div className="full dark" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(var(--safe-top) + 40px) 20px calc(var(--safe-bottom) + 24px)' }}>
-      <p className="eyebrow" style={{ color: '#C9C1AE', margin: 0 }}>Keepsake No. {String(number ?? '').padStart(3, '0')}</p>
-      <h1 className="serif" style={{ fontSize: 40, marginTop: 4 }}>
-        {headline} <span className="italic">complete.</span>
+      <p className="eyebrow" style={{ color: 'var(--blockmuted)', margin: 0 }}>Keepsake No. {String(number ?? '').padStart(3, '0')}</p>
+      <h1 className="display" style={{ fontSize: 30, marginTop: 4 }}>
+        {headline} complete.
       </h1>
-      <div style={{ marginTop: 22, width: 300, background: color, color: item.type === 'book' ? '#17150F' : '#FFFFFF', borderRadius: 12, boxShadow: '0 20px 40px rgba(0,0,0,.5)', position: 'relative', animation: 'print .7s cubic-bezier(.2,.9,.3,1) both', transform: 'rotate(-3deg)' }}>
+      <div style={{ marginTop: 22, width: 300, background: color, color: item.type === 'book' ? 'var(--onbook)' : 'var(--on)', borderRadius: 12, boxShadow: '6px 6px 0 var(--dark2)', position: 'relative', animation: 'print .7s cubic-bezier(.2,.9,.3,1) both', transform: 'rotate(-3deg)' }}>
         <div style={{ padding: '16px 20px 14px', display: 'flex', flexDirection: 'column', gap: 6, borderBottom: '2px dashed rgba(255,255,255,.45)' }}>
           <div className="between" style={{ fontFamily: mono, fontSize: 12, opacity: 0.8 }}>
             <span>ADMIT ONE · {TYPE_META[item.type].label.toUpperCase()}</span>
             <span>No. {String(number ?? '').padStart(3, '0')}</span>
           </div>
-          <span className="serif" style={{ fontSize: item.title.length > 18 ? 30 : 40, lineHeight: 1, paddingRight: entry.favorite ? 64 : 0 }}>{item.title}</span>
+          <span className="display" style={{ fontSize: item.title.length > 18 ? 23 : 30, lineHeight: 1, paddingRight: entry.favorite ? 64 : 0 }}>{item.title}</span>
           <span style={{ fontFamily: mono, fontSize: 13 }}>{sub}</span>
         </div>
         <div style={{ padding: '12px 20px 16px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, fontFamily: mono, fontSize: 11 }}>
@@ -208,8 +208,8 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
           <div className="stack" style={{ gap: 2 }}><span style={{ opacity: 0.7 }}>GENRE</span><span style={{ fontSize: 14 }}>{(item.genres[0] ?? '—').toUpperCase()}</span></div>
           <div className="stack" style={{ gap: 2 }}><span style={{ opacity: 0.7 }}>GRADE</span><span style={{ fontSize: 14 }}>{entry.rating ? '★'.repeat(Math.floor(entry.rating)) + (entry.rating % 1 ? '½' : '') : '—'}</span></div>
         </div>
-        <span style={{ position: 'absolute', left: -10, top: 'calc(50% + 6px)', width: 20, height: 20, borderRadius: 999, background: 'var(--ink)' }} />
-        <span style={{ position: 'absolute', right: -10, top: 'calc(50% + 6px)', width: 20, height: 20, borderRadius: 999, background: 'var(--ink)' }} />
+        <span style={{ position: 'absolute', left: -10, top: 'calc(50% + 6px)', width: 20, height: 20, borderRadius: 999, background: 'var(--block)' }} />
+        <span style={{ position: 'absolute', right: -10, top: 'calc(50% + 6px)', width: 20, height: 20, borderRadius: 999, background: 'var(--block)' }} />
         {entry.favorite && (
           <span style={{ position: 'absolute', right: 12, top: 34, width: 62, height: 62, borderRadius: 999, border: '3px solid currentColor', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'rotate(14deg)', fontFamily: mono, fontSize: 10, textAlign: 'center', lineHeight: 1.1, opacity: 0.85 }}>
             ALL-TIME<br />FAVE
@@ -221,21 +221,21 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
         <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)' }}>
           <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--lime)', minWidth: 84, animation: 'pop .5s .4s both' }}>+{xpNow - info.xpBefore} XP</span>
           <div className="stack" style={{ flex: 1, gap: 5 }}>
-            <span style={{ fontSize: 12, color: '#C9C1AE' }}>
+            <span style={{ fontSize: 12, color: 'var(--blockmuted)' }}>
               {lvl.level > before.level ? `Level up! Now level ${lvl.level}` : `Level ${lvl.level} · ${lvl.toNext.toLocaleString()} XP to go`}
             </span>
-            <div className="bar" style={{ background: '#3D392F' }}><span style={{ width: `${lvl.pct * 100}%`, background: 'var(--lime)' }} /></div>
+            <div className="bar" style={{ background: 'var(--blockline)' }}><span style={{ width: `${lvl.pct * 100}%`, background: 'var(--lime)' }} /></div>
           </div>
         </div>
         <div className="grid2">
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--dark2)', gap: 6 }}>
-            <span style={{ fontSize: 11, color: '#C9C1AE' }}>{monthOnly ? `Dot on ${new Date(entry.finishedOn + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' })}'s row` : entry.finishedOn === today() ? "Today's square" : `Square for ${stub(entry.finishedOn)}`}</span>
+            <span style={{ fontSize: 11, color: 'var(--blockmuted)' }}>{monthOnly ? `Dot on ${new Date(entry.finishedOn + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' })}'s row` : entry.finishedOn === today() ? "Today's square" : `Square for ${stub(entry.finishedOn)}`}</span>
             <div className="row"><span style={{ width: 22, height: 22, borderRadius: 4, background: color, animation: 'pop .5s .6s both' }} /><span style={{ fontWeight: 600, fontSize: 14 }}>{monthOnly ? 'Added' : 'Colored in'}</span></div>
           </div>
           <div className="stack" style={{ padding: '12px 14px', borderRadius: 14, background: newBadge ? 'var(--lime)' : 'var(--dark2)', color: newBadge ? 'var(--ink)' : undefined, gap: 6 }}>
             <span style={{ fontSize: 11, opacity: 0.75 }}>{newBadge ? 'Badge unlocked!' : 'Next badge'}</span>
             <span style={{ fontWeight: 700, fontSize: 14 }}>{(newBadge ?? nextBadge)?.name}</span>
-            {!newBadge && nextBadge && <div className="bar" style={{ background: '#3D392F', height: 6 }}><span style={{ width: `${nextBadge.progress * 100}%`, background: nextBadge.color }} /></div>}
+            {!newBadge && nextBadge && <div className="bar" style={{ background: 'var(--blockline)', height: 6 }}><span style={{ width: `${nextBadge.progress * 100}%`, background: nextBadge.color }} /></div>}
             {newBadge && <span style={{ fontSize: 11 }}>{newBadge.desc}</span>}
           </div>
         </div>

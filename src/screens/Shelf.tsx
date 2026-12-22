@@ -57,7 +57,7 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
 
       <section style={{ marginTop: 24 }}>
         <div className="between">
-          <h2 style={{ fontSize: 13, letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>{q ? 'Finished' : `Finished in ${year}`}</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 700 }}>{q ? 'Finished' : `Finished in ${year}`}</h2>
           {!q && (
             <select className="chip" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Year">
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -99,11 +99,11 @@ function Row({ e, onOpen }: { e: Joined; onOpen: () => void }) {
       <span style={{ width: 10, height: 10, borderRadius: 999, background: m.color, flex: '0 0 10px' }} aria-label={m.label} />
       <span className="stack" style={{ gap: 1, flex: 1, minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {e.item.title}{e.item.season ? ` S${e.item.season}` : ''}{e.favorite ? <span style={{ color: '#B91C1C' }}> ♥</span> : null}
+          {e.item.title}{e.item.season ? ` S${e.item.season}` : ''}{e.favorite ? <span style={{ color: 'var(--danger)' }}> ♥</span> : null}
         </span>
         {e.item.creator && <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.item.creator}</span>}
       </span>
-      {e.rating ? <span style={{ fontSize: 13, fontWeight: 600, color: '#B45309' }}>★ {e.rating}</span> : null}
+      {e.rating ? <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>★ {e.rating}</span> : null}
       <span className="muted" style={{ fontSize: 12, width: 64, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{when}</span>
     </button>
   );
@@ -113,7 +113,7 @@ function Strip({ title, items, nav, empty }: { title: string; items: Joined[]; n
   return (
     <section style={{ marginTop: 20 }}>
       <div className="between">
-        <h2 style={{ fontSize: 13, letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>{title}</h2>
+        <h2 style={{ fontSize: 17, fontWeight: 700 }}>{title}</h2>
         <span className="muted" style={{ fontSize: 12 }}>{items.length || ''}</span>
       </div>
       {items.length === 0 ? (

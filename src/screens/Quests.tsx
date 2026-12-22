@@ -8,10 +8,10 @@ import { Sheet } from '../components/ui';
 import { MEDIA_TYPES, TYPE_META, type Goal, type GoalMetric, type MediaType } from '../types';
 
 const STATUS_STYLE = {
-  ahead: { background: '#DCF2E3', color: '#14532D' },
-  on: { background: '#DCF2E3', color: '#14532D' },
-  behind: { background: '#FCE4D6', color: '#9A3412' },
-  done: { background: '#17150F', color: '#C6F432' },
+  ahead: { background: 'var(--line)', color: 'var(--ink)' },
+  on: { background: 'var(--line)', color: 'var(--ink)' },
+  behind: { background: 'var(--warn)', color: 'var(--ink)' },
+  done: { background: 'var(--block)', color: 'var(--lime)' },
 };
 
 export function Quests({ lib }: { lib: Library }) {
@@ -35,21 +35,21 @@ export function Quests({ lib }: { lib: Library }) {
       <div className="dark row" style={{ padding: 16, borderRadius: 20, gap: 14 }}>
         <div style={{ width: 60, height: 60, borderRadius: 999, border: '4px solid var(--lime)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, flexShrink: 0 }}>{lvl.level}</div>
         <div className="stack" style={{ flex: 1, gap: 4 }}>
-          <span className="eyebrow" style={{ color: '#C9C1AE' }}>Level {lvl.level} · your title</span>
-          <h1 className="serif" style={{ fontSize: 26, lineHeight: 1 }}>{p.title}</h1>
-          <div className="bar" style={{ background: '#3D392F' }}><span style={{ width: `${lvl.pct * 100}%`, background: 'var(--lime)' }} /></div>
-          <span style={{ fontSize: 11, color: '#C9C1AE' }}>{lvl.xp.toLocaleString()} XP · {lvl.toNext.toLocaleString()} to level {lvl.level + 1}</span>
+          <span className="eyebrow" style={{ color: 'var(--blockmuted)' }}>Level {lvl.level} · your title</span>
+          <h1 className="display" style={{ fontSize: 20, lineHeight: 1 }}>{p.title}</h1>
+          <div className="bar" style={{ background: 'var(--blockline)' }}><span style={{ width: `${lvl.pct * 100}%`, background: 'var(--lime)' }} /></div>
+          <span style={{ fontSize: 11, color: 'var(--blockmuted)' }}>{lvl.xp.toLocaleString()} XP · {lvl.toNext.toLocaleString()} to level {lvl.level + 1}</span>
         </div>
       </div>
 
-      <div className="between" style={{ marginTop: 20 }}>
-        <div className="row" style={{ gap: 8 }}>
+      <div className="between" style={{ marginTop: 20, flexWrap: 'wrap' }}>
+        <div className="row" style={{ gap: 8, flexShrink: 0 }}>
           <h2 className="h2">{year} quests</h2>
           <YearPicker years={years} value={year} onChange={setYear} />
         </div>
         {year >= thisYear && <button className="btn small" onClick={() => setAdding(true)}>+ New quest</button>}
       </div>
-      {intention && <p className="serif italic" style={{ fontSize: 19, lineHeight: 1.25, margin: '6px 0 0' }}>More of: {intention}</p>}
+      {intention && <p className="display italic" style={{ fontSize: 14, lineHeight: 1.25, margin: '6px 0 0' }}>More of: {intention}</p>}
       <div className="stack" style={{ marginTop: 10 }}>
         {goals.length === 0 && year === thisYear && lastYearGoals.length > 0 && (
           <button className="btn solid block" onClick={() => db.goals.bulkAdd(lastYearGoals.map(({ id: _id, ...g }) => ({ ...g, year })))}>
@@ -60,7 +60,7 @@ export function Quests({ lib }: { lib: Library }) {
         {goals.length === 0 && year >= thisYear && <button className="empty" style={{ background: 'none' }} onClick={() => setAdding(true)}>Set a goal for the year, like 24 books or 50 movies.</button>}
         {goals.map((g) => {
           const pace = goalPace(lib, g);
-          const color = g.mediaType === 'all' ? '#17150F' : TYPE_META[g.mediaType].color;
+          const color = g.mediaType === 'all' ? 'var(--ink)' : TYPE_META[g.mediaType].color;
           const cells = Math.min(g.target, 30);
           const filled = Math.round(pace.pct * cells);
           return (
@@ -70,8 +70,8 @@ export function Quests({ lib }: { lib: Library }) {
                 <span className="pill" style={{ ...STATUS_STYLE[pace.status], fontSize: 11, padding: '3px 9px' }}>{pace.label}</span>
               </div>
               <div style={{ display: 'flex', gap: 2, position: 'relative' }}>
-                {Array.from({ length: cells }, (_, i) => <span key={i} style={{ flex: 1, height: 10, borderRadius: 2, background: i < filled ? color : 'var(--line)' }} />)}
-                {pace.status !== 'done' && <span style={{ position: 'absolute', top: -3, left: `${pace.frac * 100}%`, width: 2, height: 16, background: 'var(--ink)' }} />}
+                {Array.from({ length: cells }, (_, i) => <span key={i} style={{ flex: 1, height: 14, borderRadius: 999, background: i < filled ? color : 'var(--line)' }} />)}
+                {pace.status !== 'done' && <span style={{ position: 'absolute', top: -4, left: `${pace.frac * 100}%`, width: 2, height: 22, background: 'var(--ink)' }} />}
               </div>
               <div className="between muted" style={{ fontSize: 11 }}>
                 <span>{Math.round(pace.value).toLocaleString()} of {g.target.toLocaleString()}</span>
@@ -92,8 +92,8 @@ export function Quests({ lib }: { lib: Library }) {
           const on = b.progress >= 1;
           return (
             <div key={b.id} className="stack" style={{ alignItems: 'center', gap: 12, opacity: on ? 1 : 0.55 }}>
-              <div className="badge" style={{ background: on ? b.color : '#D6CFBE' }}>
-                <span style={{ color: on ? (b.color === '#F0A202' ? '#17150F' : b.color === '#17150F' ? 'var(--lime)' : '#fff') : 'var(--muted)' }}>{b.short}</span>
+              <div className="badge" style={{ background: on ? b.color : 'var(--line)' }}>
+                <span style={{ color: on ? (b.color === 'var(--book)' ? 'var(--onbook)' : b.color === 'var(--block)' ? 'var(--lime)' : 'var(--on)') : 'var(--muted)' }}>{b.short}</span>
               </div>
               <div className="stack" style={{ gap: 1, alignItems: 'center' }}>
                 <span style={{ fontSize: 10, fontWeight: 700, textAlign: 'center', lineHeight: 1.15 }}>{b.name}</span>
@@ -137,7 +137,7 @@ export function GoalForm({ goal, year, onClose }: { goal: Goal | null; year: num
         <div className="chips">{METRICS.map((x) => <button key={x.m} className={`chip ${metric === x.m ? 'on' : ''}`} onClick={() => setMetric(x.m)}>{x.label}</button>)}</div>
         {allowed.length > 1 && <div className="chips">{allowed.map((x) => <button key={x} className={`chip ${t === x ? 'on' : ''}`} onClick={() => setType(x)}>{x === 'all' ? 'Anything' : TYPE_META[x].plural}</button>)}</div>}
         {metric !== 'months' && <label className="field">Target for {year}<input className="input" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value)} /></label>}
-        <p className="serif" style={{ fontSize: 22, margin: 0 }}>{title}</p>
+        <p className="display" style={{ fontSize: 17, margin: 0 }}>{title}</p>
         <button className="btn solid block" disabled={metric !== 'months' && !(n > 0)} onClick={save}>Save quest</button>
         {goal?.id && <button className="btn block" style={{ border: 0 }} onClick={() => db.goals.delete(goal.id!).then(onClose)}>Delete quest</button>}
       </div>
