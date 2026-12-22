@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { join, yearOf, type Library } from '../lib/stats';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { Cover, Icon } from '../components/ui';
-import { MEDIA_TYPES, MONTHS, TYPE_META, type MediaType } from '../types';
+import { MEDIA_TYPES, MONTHS, TYPE_META, isReading, type MediaType } from '../types';
 import type { Nav } from '../App';
 
 type Joined = ReturnType<typeof join>[number];
@@ -138,7 +138,7 @@ function Strip({ title, items, nav, empty, onPick }: { title: string; items: Joi
 }
 
 function progressLabel(e: Joined) {
-  if (e.item.type === 'book') return bookProgressLabel(e, e.item);
+  if (isReading(e.item.type)) return bookProgressLabel(e, e.item);
   if (e.item.type === 'tv') return `Ep ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`;
   if (e.item.type === 'game') return `${e.progress} h`;
   return 'Not watched yet';

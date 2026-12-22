@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { TYPE_META, type Goal, type GoalMetric, type MediaType } from '../types';
+import { MEDIA_TYPES, TYPE_META, type Goal, type GoalMetric, type MediaType } from '../types';
 import { goalValue, type Library } from './stats';
 
 type GoalKind = Pick<Goal, 'metric' | 'mediaType'>;
@@ -16,7 +16,7 @@ export function goalTitle(metric: GoalMetric, type: MediaType | 'all', target: n
     case 'months':
       return `Finish ${type === 'all' ? 'something' : type === 'tv' ? 'a TV season' : `a ${TYPE_META[type].label.toLowerCase()}`} every month`;
     case 'pages':
-      return `Read ${num} ${one ? 'page' : 'pages'}`;
+      return `Read ${num} ${type === 'comic' ? 'comic ' : ''}${one ? 'page' : 'pages'}`;
     case 'episodes':
       return `Watch ${num} ${one ? 'episode' : 'episodes'}`;
     case 'hours':
@@ -49,7 +49,7 @@ export function goalIdeas(lib: Library, year: number): GoalIdea[] {
     if (target > 0) ideas.push({ metric, mediaType, target, actual });
   };
   for (const g of lib.goals) if (g.year === year) add(g.metric, g.mediaType, g.target);
-  for (const t of ['book', 'tv', 'movie', 'game'] as MediaType[]) add('count', t, 0);
+  for (const t of MEDIA_TYPES) add('count', t, 0);
   if (!ideas.length) {
     add('count', 'book', 12);
     add('count', 'movie', 12);

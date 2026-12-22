@@ -9,7 +9,7 @@ import { dueRecap, hasRecap, monthName } from '../lib/recap';
 import { YearPicker } from '../components/YearPicker';
 import { Cover, Flame, Icon, toast } from '../components/ui';
 import { Legend, YearPoster } from '../components/YearPoster';
-import { TYPE_META } from '../types';
+import { TYPE_META, isReading, noCounts } from '../types';
 import type { Nav } from '../App';
 
 export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
@@ -21,7 +21,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const active = join(lib)
     .filter((e) => e.status === 'active')
     .sort((a, b) => (b.startedOn ?? '').localeCompare(a.startedOn ?? ''));
-  const counts = { book: 0, tv: 0, movie: 0, game: 0 };
+  const counts = noCounts();
   for (const e of finishedIn(lib, year)) counts[e.item.type]++;
   const markers = monthMarkers(lib, year);
   const recap = dueRecap();
@@ -106,13 +106,13 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
       <div className="stack" style={{ marginTop: 10, gap: 10 }}>
         {active.length === 0 && (
           <button className="empty" onClick={nav.add} style={{ background: 'none' }}>
-            Nothing in progress. Tap to add a book, show, movie or game.
+            Nothing in progress. Tap to add a book, comic, show, movie or game.
           </button>
         )}
         {active.map((e) => {
           const m = TYPE_META[e.item.type];
           const prog =
-            e.item.type === 'book'
+            isReading(e.item.type)
               ? bookProgressLabel(e, e.item)
               : e.item.type === 'tv'
                 ? `Episode ${e.progress}${e.item.length ? ` of ${e.item.length}` : ''}`
@@ -120,7 +120,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
                   ? `${e.progress} ${e.progress === 1 ? 'hour' : 'hours'} in`
                   : 'Not watched yet';
           // Game length is only an estimate, so games don't get a bar.
-          const pct = e.item.type === 'book' ? e.progress : e.item.type === 'tv' && e.item.length ? (e.progress / e.item.length) * 100 : undefined;
+          const pct = isReading(e.item.type) ? e.progress : e.item.type === 'tv' && e.item.length ? (e.progress / e.item.length) * 100 : undefined;
           return (
             <div key={e.id} className="list-item" style={{ gap: 12, padding: 10 }}>
               <button onClick={() => nav.entry(e.id!)} className="row plain" style={{ flex: 1, minWidth: 0, textAlign: 'left', gap: 12 }}>

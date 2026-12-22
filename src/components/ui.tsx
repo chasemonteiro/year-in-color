@@ -44,12 +44,13 @@ export function Cover({ item, w = 44, h = 64 }: { item: Item; w?: number | strin
   const alt = `var(--${(['tv', 'movie', 'book', 'game'] as const).filter((t) => t !== item.type)[h0 % 3]})`;
   const art = {
     book: v === 0 ? <><circle cx="50" cy="96" r="34" fill={alt} /><path d="M0 104h100v40H0z" fill="rgba(0,0,0,.22)" /></> : v === 1 ? <><path d="M0 144L62 60l38 50v34z" fill="rgba(0,0,0,.24)" /><circle cx="72" cy="62" r="13" fill={alt} /></> : <><path d="M14 144V96a36 36 0 0 1 72 0v48z" fill="rgba(0,0,0,.24)" /><path d="M32 144V98a18 18 0 0 1 36 0v46z" fill={alt} /></>,
+    comic: <><path d="M8 60h48v34H8zM62 60h30v34H62z" fill="rgba(0,0,0,.2)" /><path d="M8 100h84v36H8z" fill={alt} /><path d="M20 136l14-22 12 13 16-20 20 29z" fill="rgba(255,255,255,.75)" /></>,
     tv: <><circle cx="50" cy="144" r="74" fill="rgba(255,255,255,.18)" /><circle cx="50" cy="144" r="52" fill="rgba(255,255,255,.22)" /><circle cx="50" cy="144" r="30" fill={alt} /></>,
     movie: v ? <><path d="M100 50L0 104v40h100z" fill="rgba(0,0,0,.24)" /><circle cx="28" cy="76" r="16" fill={alt} /></> : <><path d="M50 54L-10 144h120z" fill="rgba(255,255,255,.22)" /><path d="M50 80L16 144h68z" fill={alt} /></>,
     game: <><path d="M0 114h25V90h25v24h25V66h25v78H0z" fill="rgba(0,0,0,.24)" /><path d="M50 66h25v24H50z" fill={alt} /></>,
   }[item.type];
   return (
-    <div className="cover made" style={{ width: w, height: h, background: color, color: item.type === 'book' ? 'var(--onbook)' : 'var(--on)' }} aria-hidden="true">
+    <div className="cover made" style={{ width: w, height: h, background: color, color: TYPE_META[item.type].on }} aria-hidden="true">
       <svg viewBox="0 0 100 144" preserveAspectRatio="xMidYMax slice">{art}</svg>
       {big && <span>{item.title}</span>}
     </div>

@@ -55,7 +55,7 @@ export function YearPoster({ year, colors, markers = [] }: { year: number; color
   );
 }
 
-const NOUN: Record<MediaType, [string, string]> = { book: ['book', 'books'], tv: ['season', 'seasons'], movie: ['movie', 'movies'], game: ['game', 'games'] };
+const NOUN: Record<MediaType, [string, string]> = { book: ['book', 'books'], comic: ['comic', 'comics'], tv: ['season', 'seasons'], movie: ['movie', 'movies'], game: ['game', 'games'] };
 
 /** The color key, with how many of each you finished. */
 export function Legend({ counts, monthNote }: { counts: Record<MediaType, number>; monthNote?: boolean }) {

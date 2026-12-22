@@ -1,5 +1,6 @@
 /** A shared genre list so a sci-fi book and a sci-fi movie count together. */
 const RULES: [RegExp, string][] = [
+  [/super-?\s?hero/i, 'Superhero'],
   [/science fiction|sci-?fi|space opera|cyberpunk|dystopia/i, 'Sci-fi'],
   [/fantasy|magic|dragons/i, 'Fantasy'],
   [/thriller|suspense/i, 'Thriller'],

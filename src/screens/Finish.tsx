@@ -7,11 +7,12 @@ import { badgeName } from '../lib/quests';
 import { finishedIn, goalPace, type Library } from '../lib/stats';
 import { BadgeArt } from '../components/BadgeArt';
 import { Cover, Icon, Sheet, Stars, TagInput, diag, toast } from '../components/ui';
-import { TYPE_META, type Entry, type Item } from '../types';
+import { TYPE_META, isReading, type Entry, type Item } from '../types';
 import type { Nav } from '../App';
 
 const PLATFORMS = {
   book: ['Print', 'Kindle', 'Audiobook', 'Library'],
+  comic: ['Kindle', 'Marvel Unlimited', 'DC Universe', 'Hoopla', 'Libby', 'Print'],
   tv: ['Netflix', 'Max', 'Apple TV+', 'Disney+', 'Prime Video', 'Hulu'],
   movie: ['Theater', 'Netflix', 'Max', 'Apple TV+', 'Disney+', 'Prime Video', 'Rental'],
   game: ['Switch', 'PC', 'PS5', 'Xbox', 'Steam Deck', 'Phone'],
@@ -139,7 +140,7 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
           <TagInput values={tags} onChange={setTags} suggestions={allTags} placeholder="+ tag" />
         </label>
         <label className="field">
-          {item.type === 'book' ? 'Format' : item.type === 'game' ? 'Platform' : 'Where'}
+          {item.type === 'book' ? 'Format' : item.type === 'comic' ? 'Read on' : item.type === 'game' ? 'Platform' : 'Where'}
           <div className="chips scroll">
             {PLATFORMS[item.type].map((p) => (
               <button key={p} type="button" className={`chip ${platform === p ? 'on' : ''}`} onClick={() => setPlatform(platform === p ? '' : p)}>{p}</button>
@@ -178,11 +179,11 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
   const days = entry.startedOn && entry.finishedOn && !monthOnly && !entry.startUnknown ? Math.max(1, Math.round((new Date(entry.finishedOn).getTime() - new Date(entry.startedOn).getTime()) / 86400000) + 1) : undefined;
   const sub = [
     item.season ? `SEASON ${item.season}` : item.year,
-    item.type === 'tv' && item.length ? `${item.length} EPS` : item.type === 'book' && entry.audioMinutes && /audio/i.test(entry.platform ?? '') ? `${Math.floor(entry.audioMinutes / 60)}H ${entry.audioMinutes % 60}M` : item.type === 'book' && item.length ? `${item.length} PP` : item.type === 'movie' && item.length ? `${item.length} MIN` : item.type === 'game' ? `${entry.progress} H` : '',
+    item.type === 'tv' && item.length ? `${item.length} EPS` : item.type === 'book' && entry.audioMinutes && /audio/i.test(entry.platform ?? '') ? `${Math.floor(entry.audioMinutes / 60)}H ${entry.audioMinutes % 60}M` : isReading(item.type) && item.length ? `${item.length} PP` : item.type === 'movie' && item.length ? `${item.length} MIN` : item.type === 'game' ? `${entry.progress} H` : '',
     days ? `${days} DAY${days > 1 ? 'S' : ''}` : '',
   ].filter(Boolean).join(' · ');
   const mono = "'Courier Prime', ui-monospace, monospace";
-  const headline = { book: 'Book', tv: 'Season', movie: 'Movie', game: 'Game' }[item.type];
+  const headline = { book: 'Book', comic: 'Comic', tv: 'Season', movie: 'Movie', game: 'Game' }[item.type];
 
   return (
     <div className="full dark" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(var(--safe-top) + 40px) 20px calc(var(--safe-bottom) + 24px)' }}>
@@ -190,7 +191,7 @@ export function Keepsake({ info, lib, nav }: { info: KeepsakeInfo; lib: Library;
       <h1 className="display" style={{ fontSize: 30, marginTop: 4 }}>
         {headline} complete.
       </h1>
-      <div style={{ marginTop: 22, width: 300, background: color, color: item.type === 'book' ? 'var(--onbook)' : 'var(--on)', borderRadius: 12, boxShadow: '6px 6px 0 var(--dark2)', position: 'relative', animation: 'print .7s cubic-bezier(.2,.9,.3,1) both', transform: 'rotate(-3deg)' }}>
+      <div style={{ marginTop: 22, width: 300, background: color, color: TYPE_META[item.type].on, borderRadius: 12, boxShadow: '6px 6px 0 var(--dark2)', position: 'relative', animation: 'print .7s cubic-bezier(.2,.9,.3,1) both', transform: 'rotate(-3deg)' }}>
         <div style={{ padding: '16px 20px 14px', display: 'flex', flexDirection: 'column', gap: 6, borderBottom: '2px dashed rgba(255,255,255,.45)' }}>
           <div className="between" style={{ fontFamily: mono, fontSize: 12, opacity: 0.8 }}>
             <span>ADMIT ONE · {TYPE_META[item.type].label.toUpperCase()}</span>

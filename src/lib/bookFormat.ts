@@ -1,14 +1,15 @@
 import type { Entry, Item } from '../types';
 
 /**
- * Books store progress as a percent (0–100) so stats, XP and goals stay uniform.
+ * Books and comics store progress as a percent (0–100) so stats, XP and goals stay uniform.
  * What you see and type depends on the format: print shows pages, Kindle
- * shows percent, audiobooks show time listened.
+ * shows percent, audiobooks show time listened. Comics show percent or pages, whichever you choose.
  */
 export type BookMode = 'pages' | 'percent' | 'time';
 
-export function bookMode(entry: Entry): BookMode {
+export function bookMode(entry: Entry, item: Item): BookMode {
   const p = entry.platform ?? '';
+  if (item.type === 'comic') return entry.comicUnit ?? (/print/i.test(p) ? 'pages' : 'percent');
   if (/audio/i.test(p)) return 'time';
   if (/kindle|ebook|e-book/i.test(p)) return 'percent';
   return 'pages';
@@ -16,7 +17,7 @@ export function bookMode(entry: Entry): BookMode {
 
 /** The total in the format's unit (pages or minutes), if known. Percent is always 100. */
 export function bookTotal(entry: Entry, item: Item): number | undefined {
-  const mode = bookMode(entry);
+  const mode = bookMode(entry, item);
   if (mode === 'percent') return 100;
   if (mode === 'time') return entry.audioMinutes || undefined;
   return item.length || undefined;
@@ -55,7 +56,7 @@ export function parseHM(s: string): number | undefined {
 }
 
 export function bookProgressLabel(entry: Entry, item: Item) {
-  const mode = bookMode(entry);
+  const mode = bookMode(entry, item);
   const pct = `${Math.round(entry.progress)}%`;
   if (mode === 'percent') return pct;
   const total = bookTotal(entry, item);

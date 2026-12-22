@@ -4,11 +4,12 @@ import { db, today } from '../db';
 import { GENRES } from '../lib/genres';
 import { enrichScreen, searchAll, type SearchResult } from '../lib/search';
 import { Cover, Icon, Sheet, TagInput, diag, toast } from '../components/ui';
-import { MEDIA_TYPES, TYPE_META, type MediaType, type Status } from '../types';
+import { MEDIA_TYPES, TYPE_META, isReading, type MediaType, type Status } from '../types';
 import type { Nav } from '../App';
 
 const STATUS_LABEL: Record<MediaType, Record<'want' | 'active' | 'done', string>> = {
   book: { want: 'Want to read', active: 'Reading', done: 'Finished' },
+  comic: { want: 'Want to read', active: 'Reading', done: 'Finished' },
   tv: { want: 'Want to watch', active: 'Watching', done: 'Finished' },
   movie: { want: 'Want to watch', active: 'Watching', done: 'Watched' },
   game: { want: 'Want to play', active: 'Playing', done: 'Finished' },
@@ -59,7 +60,7 @@ export function Add({ nav }: { nav: Nav }) {
         </div>
         <div className="row card" style={{ marginTop: 12, padding: '0 12px', border: '1px solid var(--line)' }}>
           <Icon name="search" size={18} />
-          <input autoFocus aria-label="Search" placeholder="Search books, shows, movies, games" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 0, outline: 0, flex: 1, height: 48, fontSize: 16, background: 'transparent' }} />
+          <input autoFocus aria-label="Search" placeholder="Search by title" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 0, outline: 0, flex: 1, height: 48, fontSize: 16, background: 'transparent' }} />
         </div>
         <div className="chips scroll" style={{ marginTop: 10 }}>
           {(['all', ...MEDIA_TYPES] as const).map((t) => (
@@ -155,7 +156,7 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
           <span className="eyebrow">{TYPE_META[r.type].label}</span>
           <span className="display" style={{ fontSize: 20, lineHeight: 1.05 }}>{r.title}</span>
           <span className="muted" style={{ fontSize: 12 }}>
-            {[r.creator, r.year, r.type === 'movie' && r.length && `${Math.floor(r.length / 60)}h ${r.length % 60}m`, r.type === 'book' && r.length && `${r.length} pages`].filter(Boolean).join(' · ')}
+            {[r.creator, r.year, r.type === 'movie' && r.length && `${Math.floor(r.length / 60)}h ${r.length % 60}m`, isReading(r.type) && r.length && `${r.length} pages`].filter(Boolean).join(' · ')}
           </span>
           {r.genres.length > 0 && <span className="muted" style={{ fontSize: 12 }}>{r.genres.join(', ')}</span>}
         </div>
@@ -171,6 +172,16 @@ function Confirm({ result, nav, onClose }: { result: SearchResult; nav: Nav; onC
             ))}
           </div>
         </label>
+      )}
+      {r.source === 'openlibrary' && (
+        <div className="field" style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600 }}>
+          Add it as
+          <div className="chips">
+            {(['book', 'comic'] as const).map((t) => (
+              <button key={t} type="button" className={`chip ${r.type === t ? 'on' : ''}`} aria-pressed={r.type === t} onClick={() => { setR({ ...r, type: t }); setPlatform(''); }}>{TYPE_META[t].label}</button>
+            ))}
+          </div>
+        </div>
       )}
       {r.type === 'book' && (
         <label className="field" style={{ marginTop: 16 }}>
@@ -209,7 +220,7 @@ function Manual({ initialTitle, initialType, onClose, onDone }: { initialTitle: 
   const [length, setLength] = useState('');
   const [season, setSeason] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
-  const lengthLabel = { book: 'Pages (optional, for page goals)', tv: 'Episodes this season', movie: 'Runtime (minutes)', game: 'Hours to beat (estimate)' }[type];
+  const lengthLabel = { book: 'Pages (optional, for page goals)', comic: 'Pages (optional, for page goals)', tv: 'Episodes this season', movie: 'Runtime (minutes)', game: 'Hours to beat (estimate)' }[type];
   return (
     <Sheet onClose={onClose} label="Add manually" dismissable={false}>
       <h2 className="h2">Add by hand</h2>
@@ -220,7 +231,7 @@ function Manual({ initialTitle, initialType, onClose, onDone }: { initialTitle: 
           ))}
         </div>
         <label className="field">Title<input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label className="field">{{ book: 'Author', tv: 'Network or creator', movie: 'Director', game: 'Studio' }[type]}<input className="input" value={creator} onChange={(e) => setCreator(e.target.value)} /></label>
+        <label className="field">{{ book: 'Author', comic: 'Writer', tv: 'Network or creator', movie: 'Director', game: 'Studio' }[type]}<input className="input" value={creator} onChange={(e) => setCreator(e.target.value)} /></label>
         <div className="grid2">
           <label className="field">Year<input className="input" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} /></label>
           {type === 'tv' && <label className="field">Season<input className="input" inputMode="numeric" value={season} onChange={(e) => setSeason(e.target.value)} /></label>}

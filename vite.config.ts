@@ -28,7 +28,7 @@ export default defineConfig({
       manifest: {
         name: 'Year in Color',
         short_name: 'Year in Color',
-        description: 'Track the books, shows, movies and games you get through each year.',
+        description: 'Track the books, comics, shows, movies and games you get through each year.',
         theme_color: '#FCEFE3',
         background_color: '#FCEFE3',
         display: 'standalone',

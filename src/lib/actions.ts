@@ -1,5 +1,5 @@
 import { db, isDate, monthOf, thisMonth, today } from '../db';
-import type { Entry, Item, Status } from '../types';
+import { isReading, type Entry, type Item, type MediaType, type Status } from '../types';
 import { settleQuests } from './quests';
 
 export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, status: Status, extra: Partial<Entry> = {}) {
@@ -9,7 +9,11 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
     let itemId: number | undefined;
     if (item.externalId) {
       const existing = await db.items.where('externalId').equals(item.externalId).first();
-      if (existing && existing.season === item.season) itemId = existing.id;
+      if (existing && existing.season === item.season) {
+        itemId = existing.id;
+        // Logged as a book before, a comic now (or the reverse): it's one work, so it gets one type.
+        if (existing.type !== item.type) await retype(existing.id!, item.type);
+      }
     }
     const isRepeat = itemId !== undefined && (await db.entries.where('itemId').equals(itemId).count()) > 0;
     if (itemId === undefined) itemId = (await db.items.add({ ...item, createdAt: now })) as number;
@@ -21,7 +25,7 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
       progress: 0,
       createdAt: now,
       isRepeat,
-      pct: item.type === 'book' || undefined,
+      pct: isReading(item.type) || undefined,
       startedOn: status === 'active' || status === 'done' ? today() : undefined,
       finishedOn: status === 'done' ? today() : undefined,
       ...extra,
@@ -38,6 +42,18 @@ export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, sta
   });
 }
 
+/** Must run inside a transaction on items, entries and events. */
+async function retype(itemId: number, type: MediaType) {
+  const entryIds = (await db.entries.where('itemId').equals(itemId).primaryKeys()) as number[];
+  await db.items.update(itemId, { type });
+  await db.events.where('entryId').anyOf(entryIds).modify({ itemType: type });
+}
+
+/** Turn a book into a comic or back. Both store progress as a percent, so nothing logged is lost. */
+export async function setReadingType(itemId: number, type: 'book' | 'comic') {
+  await db.transaction('rw', db.items, db.entries, db.events, () => retype(itemId, type));
+}
+
 export async function cacheCover(itemId: number, url: string) {
   try {
     const res = await fetch(url);
@@ -49,7 +65,7 @@ export async function cacheCover(itemId: number, url: string) {
   }
 }
 
-/** Log progress. `amount` is in the item's unit (percent for books, episodes, hours). */
+/** Log progress. `amount` is in the item's unit (percent for books and comics, episodes, hours). */
 export async function logProgress(entryId: number, amount: number, date = today()) {
   const entry = await db.entries.get(entryId);
   if (!entry || amount === 0) return;
@@ -83,7 +99,7 @@ export async function finishEntry(entryId: number, details: Partial<Entry>) {
   const rawFinish = isDate(details.finishedOn) ? details.finishedOn : isDate(entry.finishedOn) ? entry.finishedOn : today();
   const finishedOn = (details.finishPrecision ?? entry.finishPrecision) === 'month' ? `${monthOf(rawFinish)}-01` : rawFinish;
   await db.transaction('rw', db.entries, db.events, async () => {
-    const total = item.type === 'book' ? 100 : item.length;
+    const total = isReading(item.type) ? 100 : item.length;
     const progress = total && entry.progress < total && item.type !== 'game' && item.type !== 'movie' ? total : entry.progress;
     const precision = details.finishPrecision ?? entry.finishPrecision ?? 'day';
     const monthOnly = precision === 'month';

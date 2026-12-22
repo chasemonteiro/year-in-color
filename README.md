@@ -1,6 +1,6 @@
 # Year in Color
 
-A private, offline-first iPhone web app for tracking the books, TV, movies and games you get through each year.
+A private, offline-first iPhone web app for tracking the books, comics, TV, movies and games you get through each year.
 
 - **Year poster:** every day you log something lights up in that media's color.
 - **Quests and badges:** three small quests at a time, dealt from your own lists. Clearing one leaves a badge that remembers what earned it.
@@ -11,7 +11,7 @@ A private, offline-first iPhone web app for tracking the books, TV, movies and g
 - **Insights:** your yearly persona, genre mix, best-rated genres and habit quirks.
 
 All data lives on the phone in IndexedDB. Nothing is sent anywhere except optional search lookups
-(Open Library for books, TMDB for movies and TV, RAWG for games) when you add an item. Use
+(Open Library for books and comics, TMDB for movies and TV, RAWG for games) when you add an item. Use
 Settings → Save backup file now and then.
 
 ## Install on iPhone

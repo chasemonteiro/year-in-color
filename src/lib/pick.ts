@@ -18,7 +18,7 @@ export const PICK_MOODS: { id: PickMood; label: string; genres: string[] }[] = [
   { id: 'light', label: 'Light', genres: ['Comedy', 'Family', 'Animation', 'Romance', 'Music', 'Reality', 'Platformer', 'Puzzle', 'Sports'] },
   { id: 'tense', label: 'Tense', genres: ['Thriller', 'Mystery', 'Crime', 'Horror', 'Action', 'War', 'Shooter', 'Fighting'] },
   { id: 'thoughtful', label: 'Thoughtful', genres: ['Literary', 'Drama', 'Non-fiction', 'Documentary', 'Biography', 'History'] },
-  { id: 'escape', label: 'Escape', genres: ['Sci-fi', 'Fantasy', 'Adventure', 'RPG', 'Western', 'Simulation', 'Strategy'] },
+  { id: 'escape', label: 'Escape', genres: ['Sci-fi', 'Fantasy', 'Adventure', 'RPG', 'Superhero', 'Western', 'Simulation', 'Strategy'] },
 ];
 
 export interface Pick {
@@ -29,6 +29,7 @@ export interface Pick {
 }
 
 const PAGES_PER_HOUR = 40;
+const COMIC_PAGES_PER_HOUR = 100;
 const HOURS_PER_EPISODE = 0.8;
 const MOVIE_HOURS = 11 / 6;
 const EVENING_HOURS = 3.5;
@@ -39,7 +40,7 @@ function hoursFor(e: Joined): number | undefined {
   if (e.item.type === 'book' && isAudio(e)) return e.audioMinutes ? e.audioMinutes / 60 : undefined;
   const n = e.item.length;
   if (!n) return undefined;
-  return { book: n / PAGES_PER_HOUR, tv: n * HOURS_PER_EPISODE, movie: n / 60, game: n }[e.item.type];
+  return { book: n / PAGES_PER_HOUR, comic: n / COMIC_PAGES_PER_HOUR, tv: n * HOURS_PER_EPISODE, movie: n / 60, game: n }[e.item.type];
 }
 
 const runtime = (min: number) => [min >= 60 && `${Math.floor(min / 60)}h`, min % 60 > 0 && `${min % 60}m`].filter(Boolean).join(' ');
@@ -58,6 +59,7 @@ function timeFit(e: Joined, time: PickTime): { fit: 0 | 1 | 2; why?: string } {
   }
   if (time === 'hour') {
     if (type === 'tv') return { fit: 2, why: 'Time for an episode' };
+    if (type === 'comic') return { fit: 2, why: hours !== undefined && hours <= 1.1 ? `${about}, start to finish` : 'Time for a few issues of it' };
     return type === 'book' ? { fit: 2, why: 'Time for a chapter or two' } : { fit: 1, why: 'Time for a short session' };
   }
   if (time === 'evening') {

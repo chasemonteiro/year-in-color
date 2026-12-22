@@ -1,5 +1,5 @@
 import { db, toISODate, today } from '../db';
-import { QUEST_SLOTS, type MediaType, type Quest, type QuestSlot } from '../types';
+import { MEDIA_TYPES, QUEST_SLOTS, isReading, type MediaType, type Quest, type QuestSlot } from '../types';
 import { GENRES, normalizeGenres } from './genres';
 import { join, loadLibrary, monthMedia, streak, yearOf, type Joined, type Library } from './stats';
 
@@ -58,7 +58,9 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const localDay = (iso: string) => toISODate(new Date(iso));
 
 export const nameOf = (e: Joined) => `${e.item.title}${e.item.season ? ` S${e.item.season}` : ''}`;
-const VERB: Record<MediaType, string> = { book: 'read', tv: 'watch', movie: 'watch', game: 'play' };
+const VERB: Record<MediaType, string> = { book: 'read', comic: 'read', tv: 'watch', movie: 'watch', game: 'play' };
+/** One finished thing of each kind, as in "You've finished the show". */
+const THING: Record<MediaType, string> = { book: 'book', comic: 'comic', tv: 'show', movie: 'movie', game: 'game' };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const sinceLabel = (e: Joined, now: Date) => {
@@ -91,11 +93,11 @@ const finishesIt = (c: Context, t: Trigger, q: Quest) => t.finished && t.entry.i
 const KINDS: QuestKind[] = [
   {
     id: 'home-stretch', slots: ['evening'], badge: 'Home Stretch',
-    offers: (c) => active(c).filter((e) => (e.item.type === 'book' && e.progress >= 85) || [1, 2].includes(episodesLeft(e) ?? 0)),
+    offers: (c) => active(c).filter((e) => (isReading(e.item.type) && e.progress >= 85) || [1, 2].includes(episodesLeft(e) ?? 0)),
     text: (_c, e) => ({
       title: `Finish ${nameOf(e!)}`,
-      note: e!.item.type === 'book' ? `Only ${Math.max(1, 100 - Math.round(e!.progress))}% left` : `${plural(episodesLeft(e!) ?? 0, 'episode')} left`,
-      pct: e!.item.type === 'book' ? e!.progress / 100 : e!.progress / e!.item.length!,
+      note: isReading(e!.item.type) ? `Only ${Math.max(1, 100 - Math.round(e!.progress))}% left` : `${plural(episodesLeft(e!) ?? 0, 'episode')} left`,
+      pct: isReading(e!.item.type) ? e!.progress / 100 : e!.progress / e!.item.length!,
       open: e!.id,
     }),
     clears: (c, t, q) => (finishesIt(c, t, q) ? `${nameOf(t.entry)}, right to the end` : undefined),
@@ -150,7 +152,7 @@ const KINDS: QuestKind[] = [
   },
   {
     id: 'last-chapter', slots: ['week'], badge: 'The Last Chapter',
-    offers: (c) => active(c).filter((e) => e.item.type === 'book' && e.progress >= 40).sort((a, b) => b.progress - a.progress),
+    offers: (c) => active(c).filter((e) => isReading(e.item.type) && e.progress >= 40).sort((a, b) => b.progress - a.progress),
     text: (_c, e) => ({ title: `Finish ${nameOf(e!)}`, note: `${Math.round(e!.progress)}% done`, pct: e!.progress / 100, open: e!.id }),
     clears: (c, t, q) => (finishesIt(c, t, q) ? `${nameOf(t.entry)}, cover to cover` : undefined),
   },
@@ -207,24 +209,24 @@ const KINDS: QuestKind[] = [
     clears: (c, t) => (t.finished && newGenres(c.done, t.entry).length ? `${nameOf(t.entry)}, your first ${newGenres(c.done, t.entry)[0].replace(/^(?!RPG).*/, (g) => g.toLowerCase())}` : undefined),
   },
   {
-    id: 'all-four', slots: ['month'], badge: 'All Four Inks',
+    id: 'all-four', slots: ['month'], badge: 'Four Inks',
     offers: (c) => (monthMedia(c.lib, toISODate(c.now).slice(0, 7)).size < 4 ? [undefined] : []),
     text: (c) => {
       const got = monthMedia(c.lib, toISODate(c.now).slice(0, 7));
-      return { title: 'Finish a book, show, movie and game in one month', note: `${got.size} of 4 this month`, pct: got.size / 4 };
+      return { title: 'Finish four different kinds of thing in one month', note: got.size ? `${got.size} of 4 so far: ${kindsIn(got)}` : 'Books, comics, shows, movies, games', pct: got.size / 4 };
     },
-    clears: (c, t) => (t.finished && monthMedia(c.lib, t.entry.finishedOn!.slice(0, 7)).size === 4 ? 'A book, show, movie and game in one month' : undefined),
+    clears: (c, t) => (t.finished && monthMedia(c.lib, t.entry.finishedOn!.slice(0, 7)).size >= 4 ? `A ${kindsIn(monthMedia(c.lib, t.entry.finishedOn!.slice(0, 7)))} in one month` : undefined),
   },
   {
     id: 'big-one', slots: ['month'], badge: 'The Big One',
-    offers: (c) => [...active(c), ...wants(c)].filter((e) => e.item.type === 'book' && (e.item.length ?? 0) >= BIG_BOOK_PAGES),
+    offers: (c) => [...active(c), ...wants(c)].filter((e) => isReading(e.item.type) && (e.item.length ?? 0) >= BIG_BOOK_PAGES),
     text: (_c, e) => ({ title: `Take on ${nameOf(e!)}`, note: `All ${e!.item.length!.toLocaleString()} pages of it`, pct: e!.progress ? e!.progress / 100 : undefined, open: e!.id }),
     clears: (c, t, q) => (finishesIt(c, t, q) ? `${nameOf(t.entry)}, ${t.entry.item.length?.toLocaleString()} pages` : undefined),
   },
   {
     id: 'same-story', slots: ['month'], badge: 'Same Story Twice',
     offers: (c) => [...active(c), ...wants(c)].filter((e) => otherTelling(c, e)),
-    text: (c, e) => ({ title: `${cap(VERB[e!.item.type])} ${nameOf(e!)} too`, note: `You’ve finished the ${{ book: 'book', tv: 'show', movie: 'movie', game: 'game' }[otherTelling(c, e!)?.item.type ?? 'book']}`, open: e!.id }),
+    text: (c, e) => ({ title: `${cap(VERB[e!.item.type])} ${nameOf(e!)} too`, note: `You’ve finished the ${THING[otherTelling(c, e!)?.item.type ?? 'book']}`, open: e!.id }),
     clears: (c, t, q) => (finishesIt(c, t, q) && otherTelling(c, t.entry) ? `${nameOf(t.entry)}, told a second way` : undefined),
   },
   {
@@ -263,6 +265,11 @@ const KIND = new Map(KINDS.map((k) => [k.id, k]));
 function episodesOn(c: Context, date: string) {
   const watching = new Set(active(c).map((e) => e.id));
   return c.lib.events.filter((e) => e.date === date && e.itemType === 'tv' && e.kind === 'progress' && !e.approx && watching.has(e.entryId)).reduce((s, e) => s + e.amount, 0);
+}
+/** "book, comic and show", in the usual order. */
+function kindsIn(types: Set<MediaType>) {
+  const names = MEDIA_TYPES.filter((t) => types.has(t)).map((t) => THING[t]);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
 }
 function streakText(c: Context, goal: number): QuestText {
   const n = streak(c.lib, c.now).current;
