@@ -8,6 +8,7 @@
   --cell-future: #ECE1E1;
   --card: #FFFBF5;
   --book: #FFB800;
+  --comic: #FF7AB8;
   --tv: #2F6BDE;
   --movie: #DE2E4B;
   --game: #00815C;
@@ -15,7 +16,7 @@
   --star: #FFB800;
   --danger: #B3152F;
   --warn: #FFD3D8;
-  /* Text on the media colors */
+  /* Text on the media colors: --onbook is for the light ones, books and comics */
   --on: #FFFBF5;
   --onbook: #26307F;
   /* Solid ink blocks: buttons, the keepsake and quest cleared screens */

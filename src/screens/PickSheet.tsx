@@ -27,7 +27,7 @@ export function PickSheet({ lib, type, nav }: { lib: Library; type: MediaType | 
   return (
     <Sheet onClose={nav.close} label="Pick for me">
       <h2 className="h2" style={{ fontSize: 24 }}>Pick for me</h2>
-      <p className="muted" style={{ fontSize: 13, margin: '4px 0 0' }}>From the {picks.length} {type === 'all' ? 'things' : { book: 'books', tv: 'shows', movie: 'movies', game: 'games' }[type]} in Up next</p>
+      <p className="muted" style={{ fontSize: 13, margin: '4px 0 0' }}>From the {picks.length} {type === 'all' ? 'things' : { book: 'books', comic: 'comics', tv: 'shows', movie: 'movies', game: 'games' }[type]} in Up next</p>
 
       <Choice label="Time you have" options={PICK_TIMES} value={time} onChange={(v) => { setTime(v); setSkipped(0); }} />
       <Choice label="Mood" options={PICK_MOODS} value={mood} onChange={(v) => { setMood(v); setSkipped(0); }} />

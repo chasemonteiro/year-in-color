@@ -1,6 +1,6 @@
 import { db, toISODate } from '../db';
 import type { Entry, Goal, Item, MediaType, ProgressEvent, Quest } from '../types';
-import { MEDIA_TYPES, TYPE_META } from '../types';
+import { MEDIA_TYPES, TYPE_META, isReading, noCounts } from '../types';
 
 export interface Library {
   items: Map<number, Item>;
@@ -63,14 +63,14 @@ export function streak(lib: Library, now = new Date()) {
 }
 
 /** Roughly how much of a day one unit of progress took up, to compare a chapter with an episode. */
-const UNIT_WEIGHT: Record<MediaType, number> = { book: 3, tv: 25, movie: 0, game: 15 };
+const UNIT_WEIGHT: Record<MediaType, number> = { book: 3, comic: 3, tv: 25, movie: 0, game: 15 };
 
 /** For each day of the year, the media type that dominated it (or null). */
 export function dayColors(lib: Library, year: number): Map<string, MediaType> {
   const weights = new Map<string, Record<MediaType, number>>();
   for (const e of lib.events) {
     if (yearOf(e.date) !== year || e.amount <= 0 || e.approx) continue;
-    const w = weights.get(e.date) ?? { book: 0, tv: 0, movie: 0, game: 0 };
+    const w = weights.get(e.date) ?? noCounts();
     w[e.itemType] += e.kind === 'finish' ? 50 : Math.round(e.amount * UNIT_WEIGHT[e.itemType]) || 10;
     weights.set(e.date, w);
   }
@@ -99,9 +99,9 @@ export function goalValue(lib: Library, g: Goal): number {
       return finishedIn(lib, g.year).filter((e) => typeMatch(e.item.type)).length;
     case 'pages':
     {
-      // Books are tracked in percent, so pages read are estimated from each book's page count.
+      // Books and comics are tracked in percent, so pages read are estimated from the page count.
       const pagesOf = new Map(lib.entries.map((e) => [e.id, lib.items.get(e.itemId)?.length ?? 0]));
-      return Math.round(evs.filter((e) => e.kind === 'progress' && e.itemType === 'book').reduce((s, e) => s + (e.amount / 100) * (pagesOf.get(e.entryId) ?? 0), 0));
+      return Math.round(evs.filter((e) => e.kind === 'progress' && isReading(e.itemType)).reduce((s, e) => s + (e.amount / 100) * (pagesOf.get(e.entryId) ?? 0), 0));
     }
     case 'hours':
       return evs.filter((e) => e.kind === 'progress' && e.itemType === 'game').reduce((s, e) => s + e.amount, 0);
@@ -162,7 +162,7 @@ const SEASONS = [
   { name: 'Summer', months: [5, 6, 7] },
   { name: 'Fall', months: [8, 9, 10] },
 ];
-const NOUN: Record<MediaType, string> = { book: 'Bookworm', tv: 'Binger', movie: 'Cinephile', game: 'Gamer' };
+const NOUN: Record<MediaType, string> = { book: 'Bookworm', comic: 'Comics Buff', tv: 'Binger', movie: 'Cinephile', game: 'Gamer' };
 
 const top = <T,>(m: Map<T, number>): [T, number] | undefined => [...m.entries()].sort((a, b) => b[1] - a[1])[0];
 const tally = <T,>(xs: T[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<T, number>());
@@ -233,7 +233,7 @@ export function insightCards(lib: Library, year: number): InsightCard[] {
 }
 
 export function monthlyFinished(lib: Library, year: number) {
-  const out = Array.from({ length: 12 }, () => ({ book: 0, tv: 0, movie: 0, game: 0 }) as Record<MediaType, number>);
+  const out = Array.from({ length: 12 }, noCounts);
   for (const e of finishedIn(lib, year)) out[Number(e.finishedOn!.slice(5, 7)) - 1][e.item.type]++;
   return out;
 }
@@ -277,7 +277,7 @@ export function timeSpent(lib: Library, period: string) {
   const entryById = new Map(lib.entries.map((e) => [e.id, e]));
   let pages = 0;
   let listenMin = 0;
-  for (const ev of evs.filter((e) => e.itemType === 'book')) {
+  for (const ev of evs.filter((e) => isReading(e.itemType))) {
     const en = entryById.get(ev.entryId);
     if (!en) continue;
     if (isAudio(en)) listenMin += (ev.amount / 100) * (en.audioMinutes ?? 0);
@@ -299,8 +299,8 @@ export const hasTime = (t: Time) => Object.values(t).some((v) => v > 0);
 
 export function yearReview(lib: Library, year: number) {
   const done = finishedIn(lib, year);
-  const counts = Object.fromEntries((['book', 'tv', 'movie', 'game'] as MediaType[]).map((t) => [t, done.filter((e) => e.item.type === t).length])) as Record<MediaType, number>;
-  const months = monthlyFinished(lib, year).map((m) => m.book + m.tv + m.movie + m.game);
+  const counts = Object.fromEntries(MEDIA_TYPES.map((t) => [t, done.filter((e) => e.item.type === t).length])) as Record<MediaType, number>;
+  const months = monthlyFinished(lib, year).map((m) => MEDIA_TYPES.reduce((s, t) => s + m[t], 0));
   const busiest = months.reduce((best, n, i) => (n > months[best] ? i : best), 0);
 
   // activity within this year only

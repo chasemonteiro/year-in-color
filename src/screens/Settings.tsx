@@ -110,7 +110,7 @@ export function Settings({ nav }: { nav: Nav }) {
 
         <h2 className="h2" style={{ marginTop: 22 }}>Search keys</h2>
         <p className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>
-          Books search works out of the box. Movies and TV need a free TMDB key (themoviedb.org → Settings → API). Games need a free RAWG key (rawg.io/apidocs). Keys stay on this phone.
+          Book and comic search works out of the box. Movies and TV need a free TMDB key (themoviedb.org → Settings → API). Games need a free RAWG key (rawg.io/apidocs). Keys stay on this phone.
         </p>
         <div className="stack" style={{ gap: 12 }}>
           <label className="field">TMDB API key (v3)<input className="input" value={tmdb} onChange={(e) => setTmdb(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /></label>
@@ -166,7 +166,7 @@ export function Settings({ nav }: { nav: Nav }) {
           </pre>
         </details>
 
-        <p className="muted" style={{ fontSize: 11, marginTop: 24 }}>Book data from Open Library. Movie and TV data from TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB). Game data from RAWG.</p>
+        <p className="muted" style={{ fontSize: 11, marginTop: 24 }}>Book and comic data from Open Library. Movie and TV data from TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB). Game data from RAWG.</p>
       </div>
     </div>
   );

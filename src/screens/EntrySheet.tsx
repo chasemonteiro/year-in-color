@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { deleteEntry, logProgress, setProgress, setStatus } from '../lib/actions';
+import { deleteEntry, logProgress, setProgress, setReadingType, setStatus } from '../lib/actions';
 import { db, fmtFinish, today } from '../db';
-import { type Library } from '../lib/stats';
+import { isAudio, type Library } from '../lib/stats';
 import { Cover, Sheet, Stars, toast } from '../components/ui';
-import { TYPE_META } from '../types';
+import { TYPE_META, isReading } from '../types';
 import type { Nav } from '../App';
 import { BookProgress } from '../components/BookProgress';
 
@@ -17,9 +17,9 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
   const m = TYPE_META[item.type];
   const history = lib.entries.filter((e) => e.itemId === item.id && e.id !== entry.id && e.status === 'done');
 
-  const quick = item.type === 'book' ? [5, 10, 25] : item.type === 'tv' ? [1, 2, 3] : item.type === 'game' ? [0.5, 1, 2] : [];
-  const unit = item.type === 'book' ? '%' : item.type === 'tv' ? 'ep' : 'h';
-  const total = item.type === 'book' ? 100 : item.length;
+  const quick = item.type === 'tv' ? [1, 2, 3] : item.type === 'game' ? [0.5, 1, 2] : [];
+  const unit = item.type === 'tv' ? 'ep' : 'h';
+  const total = item.length;
   const log = async (n: number) => {
     await logProgress(entry.id!, n);
     toast(`Logged ${n} ${unit}`);
@@ -33,6 +33,9 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
     toast('Progress saved');
     if (total && item.type !== 'game' && n >= total) nav.finish(entry.id!);
   };
+
+  // Comics logged as books before the app had comics, or found that way by search.
+  const other = item.type === 'comic' ? 'book' : item.type === 'book' && !isAudio(entry) ? 'comic' : undefined;
 
   return (
     <Sheet onClose={nav.close} label={item.title}>
@@ -65,8 +68,8 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
         </div>
       )}
 
-      {(entry.status === 'active' || entry.status === 'want') && item.type === 'book' && <BookProgress entry={entry} item={item} onDone={() => nav.finish(entry.id!)} />}
-      {(entry.status === 'active' || entry.status === 'want') && item.type !== 'movie' && item.type !== 'book' && (
+      {(entry.status === 'active' || entry.status === 'want') && isReading(item.type) && <BookProgress entry={entry} item={item} onDone={() => nav.finish(entry.id!)} />}
+      {(entry.status === 'active' || entry.status === 'want') && item.type !== 'movie' && !isReading(item.type) && (
         <div className="card stack" style={{ marginTop: 16, gap: 12 }}>
           <div className="between">
             <span style={{ fontWeight: 600 }}>Progress</span>
@@ -102,6 +105,11 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
             <button className="btn" style={{ flex: 1, border: 0 }} onClick={() => setConfirmDelete(Date.now())}>Delete</button>
           )}
         </div>
+        {other && (
+          <button className="plain muted" style={{ fontSize: 13, minHeight: 44, textDecoration: 'underline' }} onClick={() => setReadingType(item.id!, other).then(() => toast(`Moved to ${TYPE_META[other].plural.toLowerCase()}`))}>
+            Count this as a {other} instead
+          </button>
+        )}
         {history.length > 0 && <p className="muted" style={{ fontSize: 12 }}>Also finished: {history.map((h) => h.finishedOn).join(', ')}</p>}
       </div>
     </Sheet>

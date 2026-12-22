@@ -147,7 +147,7 @@ function Goals({ lib }: { lib: Library }) {
 
 const METRICS: { m: GoalMetric; label: string; types: (MediaType | 'all')[] }[] = [
   { m: 'count', label: 'Finish', types: ['all', ...MEDIA_TYPES] },
-  { m: 'pages', label: 'Pages read', types: ['book'] },
+  { m: 'pages', label: 'Pages read', types: ['book', 'comic'] },
   { m: 'episodes', label: 'Episodes watched', types: ['tv'] },
   { m: 'hours', label: 'Hours played', types: ['game'] },
   { m: 'months', label: 'Finish one every month', types: ['all', ...MEDIA_TYPES] },

@@ -17,11 +17,19 @@ async function getJSON(url: string) {
   return res.json();
 }
 
-export async function searchBooks(q: string): Promise<SearchResult[]> {
-  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=key,title,author_name,first_publish_year,number_of_pages_median,cover_i,subject`;
+/** Library subject headings that mean the book itself is a comic, not a book about comics. */
+const COMIC_SUBJECT = /^(comic books, strips, etc\.?|comics( ?(&|and) graphic novels)?(, .*)?|graphic novels?|manga)$/i;
+
+/** Open Library has books and collected comics together. `as` says which you're after; without it, the subjects decide. */
+export async function searchBooks(q: string, as?: 'book' | 'comic'): Promise<SearchResult[]> {
+  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${as === 'comic' ? 20 : 8}&fields=key,title,author_name,first_publish_year,number_of_pages_median,cover_i,subject`;
   const data = await getJSON(url);
-  return (data.docs ?? []).map((d: any): SearchResult => ({
-    type: 'book',
+  const isComic = (d: any) => (d.subject ?? []).some((s: string) => COMIC_SUBJECT.test(s.trim()));
+  const docs: any[] = data.docs ?? [];
+  // Not every comic is labeled as one, so the rest still follow the ones that are.
+  const ordered = as === 'comic' ? [...docs.filter(isComic), ...docs.filter((d) => !isComic(d))].slice(0, 8) : docs;
+  return ordered.map((d): SearchResult => ({
+    type: as ?? (isComic(d) ? 'comic' : 'book'),
     title: d.title,
     creator: d.author_name?.[0],
     year: d.first_publish_year,
@@ -100,7 +108,8 @@ export async function searchAll(q: string, type: MediaType | 'all'): Promise<{ r
       if (e.message.startsWith('NO_KEY')) missingKeys.push(e.message.slice(7));
       return [];
     });
-  if (type === 'all' || type === 'book') jobs.push(wrap(searchBooks(q)));
+  if (type === 'all') jobs.push(wrap(searchBooks(q)));
+  if (type === 'book' || type === 'comic') jobs.push(wrap(searchBooks(q, type)));
   if (type === 'all') jobs.push(wrap(searchScreen(q, 'multi')));
   if (type === 'movie') jobs.push(wrap(searchScreen(q, 'movie')));
   if (type === 'tv') jobs.push(wrap(searchScreen(q, 'tv')));

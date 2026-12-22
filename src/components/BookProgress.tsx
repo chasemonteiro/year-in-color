@@ -11,9 +11,14 @@ const FORMATS: { label: string; mode: BookMode }[] = [
   { label: 'Audiobook', mode: 'time' },
 ];
 
-/** Progress card for books: pages for print, percent for Kindle, time for audiobooks. */
+const COMIC_UNITS: { label: string; mode: 'percent' | 'pages' }[] = [
+  { label: 'Percent', mode: 'percent' },
+  { label: 'Page number', mode: 'pages' },
+];
+
+/** Progress card for books (pages for print, percent for Kindle, time for audiobooks) and comics (percent or pages). */
 export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item; onDone: () => void }) {
-  const mode = bookMode(entry);
+  const mode = bookMode(entry, item);
   const total = bookTotal(entry, item);
   const [value, setValue] = useState('');
   const [totalText, setTotalText] = useState('');
@@ -21,7 +26,7 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
   // Audible shows time left, so audiobooks take time left by default.
   const [fromEnd, setFromEnd] = useState(true);
   const leftMode = mode === 'time' && fromEnd;
-  const color = TYPE_META.book.color;
+  const color = TYPE_META[item.type].color;
 
   const read = (s: string) => (mode === 'time' ? parseHM(s) : Number(s.replace('%', '').trim()));
   const unitWord = (n: number) => (mode === 'pages' ? `${n} pages` : mode === 'percent' ? `${n}%` : `${n} min`);
@@ -61,8 +66,11 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
   const needTotal = !total || editTotal;
   return (
     <div className="card stack" style={{ marginTop: 16, gap: 12 }}>
-      <div className="chips" role="group" aria-label="Format">
-        {FORMATS.map((f) => (
+      <div className="chips" role="group" aria-label={item.type === 'comic' ? 'Track by' : 'Format'}>
+        {item.type === 'comic' && COMIC_UNITS.map((u) => (
+          <button key={u.mode} type="button" className={`chip ${mode === u.mode ? 'on' : ''}`} aria-pressed={mode === u.mode} onClick={() => { setValue(''); db.entries.update(entry.id!, { comicUnit: u.mode }); }}>{u.label}</button>
+        ))}
+        {item.type === 'book' && FORMATS.map((f) => (
           <button key={f.label} type="button" className={`chip ${mode === f.mode ? 'on' : ''}`} aria-pressed={mode === f.mode} onClick={() => setFormat(f.label)}>{f.label}</button>
         ))}
       </div>

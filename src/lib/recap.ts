@@ -1,5 +1,5 @@
 import { toISODate } from '../db';
-import { MONTHS, type Goal, type MediaType } from '../types';
+import { MONTHS, noCounts, type Goal } from '../types';
 import { badgesIn } from './quests';
 import { activeDays, dayColors, finishedIn, goalPace, goalValue, timeSpent, type Library } from './stats';
 
@@ -65,7 +65,7 @@ function pacing(then: Library, before: Library, g: Goal, month: string) {
 export function monthRecap(lib: Library, month: string) {
   const [year, m] = parts(month);
   const done = finishedInMonth(lib, month).sort((a, b) => (b.rating ?? 0) + (b.favorite ? 0.25 : 0) - ((a.rating ?? 0) + (a.favorite ? 0.25 : 0)) || a.finishedOn!.localeCompare(b.finishedOn!));
-  const counts: Record<MediaType, number> = { book: 0, tv: 0, movie: 0, game: 0 };
+  const counts = noCounts();
   for (const e of done) counts[e.item.type]++;
   const then = asOf(lib, month);
   const before = asOf(lib, shiftMonth(month, -1));

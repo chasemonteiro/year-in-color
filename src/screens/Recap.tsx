@@ -101,7 +101,7 @@ function Calendar({ year, m, colors }: { year: number; m: number; colors: Map<st
       {Array.from({ length: days }, (_, i) => {
         const t = colors.get(`${year}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
         return (
-          <span key={i} style={{ gridColumnStart: i === 0 ? lead + 1 : undefined, aspectRatio: '1 / 1', borderRadius: 6, padding: '3px 5px', fontSize: 11, fontWeight: 700, background: t ? TYPE_META[t].color : 'var(--cell)', color: !t ? 'var(--muted)' : t === 'book' ? 'var(--onbook)' : 'var(--on)' }}>
+          <span key={i} style={{ gridColumnStart: i === 0 ? lead + 1 : undefined, aspectRatio: '1 / 1', borderRadius: 6, padding: '3px 5px', fontSize: 11, fontWeight: 700, background: t ? TYPE_META[t].color : 'var(--cell)', color: !t ? 'var(--muted)' : TYPE_META[t].on }}>
             {i + 1}
           </span>
         );

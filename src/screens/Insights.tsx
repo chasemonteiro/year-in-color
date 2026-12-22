@@ -54,9 +54,9 @@ export function Insights({ lib, nav }: { lib: Library; nav: Nav }) {
         </div>
       )}
 
-      <div className="grid2" style={{ marginTop: 12, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+      <div className="grid2" style={{ marginTop: 12, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
         {counts.map(([t, n]) => (
-          <div key={t} className="card stack" style={{ gap: 0, padding: '10px 8px', alignItems: 'center' }}>
+          <div key={t} className="card stack" style={{ gap: 0, padding: '10px 2px', alignItems: 'center' }}>
             <span className="display" style={{ fontSize: 26 }}>{n}</span>
             <span style={{ width: 22, height: 4, borderRadius: 2, background: TYPE_META[t].color, margin: '3px 0' }} />
             <span className="muted" style={{ fontSize: 11 }}>{t === 'tv' ? 'seasons' : TYPE_META[t].plural.toLowerCase()}</span>
