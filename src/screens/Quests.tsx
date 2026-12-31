@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, fmtFinish } from '../db';
 import { YearPicker } from '../components/YearPicker';
-import { badgeName, earnedBadges, openQuests, SLOT_LABEL, swapQuest, type QuestText } from '../lib/quests';
+import { badgeName, earnedBadges, openQuests, SLOT_LABEL, type QuestText } from '../lib/quests';
 import { yearsWithData, goalPace, type Library } from '../lib/stats';
 import { goalTitle } from '../lib/goals';
 import { BadgeArt } from '../components/BadgeArt';
-import { Icon, Sheet } from '../components/ui';
+import { swapWithUndo } from '../lib/actions';
+import { Icon, toast } from '../components/ui';
+import { Sheet } from '../components/Sheet';
 import type { Nav } from '../App';
 import { MEDIA_TYPES, MONTHS, TYPE_META, type Goal, type GoalMetric, type MediaType, type Quest } from '../types';
 
@@ -40,6 +42,10 @@ function Board({ lib, nav, onBadges }: { lib: Library; nav: Nav; onBadges: () =>
 }
 
 function QuestCard({ quest, text, canSwap, nav }: { quest: Quest; text: QuestText; canSwap: boolean; nav: Nav }) {
+  const swap = async () => {
+    const { undo } = await swapWithUndo(quest.id!);
+    if (undo) toast('Quest swapped', undo);
+  };
   const body = (
     <>
       <BadgeArt kind={quest.kind} />
@@ -56,7 +62,7 @@ function QuestCard({ quest, text, canSwap, nav }: { quest: Quest; text: QuestTex
     <div className="card row" style={{ padding: 0, gap: 0, alignItems: 'flex-start' }}>
       {text.open === undefined ? <div className="row" style={inner}>{body}</div> : <button className="plain row" style={inner} onClick={() => nav.entry(text.open!)}>{body}</button>}
       <span style={{ width: 48, flexShrink: 0, padding: 2 }}>
-        {canSwap && <button className="plain" aria-label={`Swap quest: ${text.title}`} onClick={() => swapQuest(quest.id!)} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon name="swap" size={20} /></button>}
+        {canSwap && <button className="plain" aria-label={`Swap quest: ${text.title}`} onClick={swap} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon name="swap" size={20} /></button>}
       </span>
     </div>
   );

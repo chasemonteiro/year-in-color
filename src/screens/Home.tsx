@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSetting, setSetting } from '../db';
-import { logProgress } from '../lib/actions';
+import { logWithUndo } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { dayColors, monthMarkers, finishedIn, join, streak, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
 import { earnedBadges } from '../lib/quests';
@@ -12,7 +12,7 @@ import { Legend, YearPoster } from '../components/YearPoster';
 import { TYPE_META, isReading, noCounts } from '../types';
 import type { Nav } from '../App';
 
-export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
+export function Home({ lib, nav, covered }: { lib: Library; nav: Nav; covered: boolean }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const years = yearsWithData(lib);
@@ -37,9 +37,10 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
 
   const bump = async (e: (typeof active)[number]) => {
     if (e.item.type === 'tv') {
-      await logProgress(e.id!, 1);
-      toast(`Episode ${e.progress + 1} logged`);
-      if (e.item.length && e.progress + 1 >= e.item.length) nav.finish(e.id!);
+      const { entry, undo } = await logWithUndo(e.id!, 1);
+      if (!entry) return;
+      toast(`Episode ${entry.progress} logged`, undo && (() => undo().then(() => nav.unfinish(e.id!))));
+      if (e.item.length && entry.progress >= e.item.length) nav.finish(e.id!);
     } else if (e.item.type === 'movie') nav.finish(e.id!);
     else nav.entry(e.id!);
   };
@@ -81,7 +82,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
       )}
 
       <div style={{ marginTop: 14 }}>
-        <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} />
+        <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} popToday={!covered} />
       </div>
       <div style={{ marginTop: 14 }}>
         <Legend counts={counts} monthNote={markers.some((m) => m.length > 0)} />

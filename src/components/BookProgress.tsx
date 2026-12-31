@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { db } from '../db';
-import { logProgress, setProgress } from '../lib/actions';
+import { logWithUndo, setWithUndo } from '../lib/actions';
 import { bookMode, bookProgressLabel, bookTotal, fmtHM, parseHM, unitsToPct, type BookMode } from '../lib/bookFormat';
+import type { Undoable } from '../lib/undo';
 import { toast } from './ui';
 import { TYPE_META, type Entry, type Item } from '../types';
 
@@ -17,7 +18,7 @@ const COMIC_UNITS: { label: string; mode: 'percent' | 'pages' }[] = [
 ];
 
 /** Progress card for books (pages for print, percent for Kindle, time for audiobooks) and comics (percent or pages). */
-export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item; onDone: () => void }) {
+export function BookProgress({ entry, item, onDone, onUndone }: { entry: Entry; item: Item; onDone: () => void; onUndone: () => void }) {
   const mode = bookMode(entry, item);
   const total = bookTotal(entry, item);
   const [value, setValue] = useState('');
@@ -32,15 +33,14 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
   const unitWord = (n: number) => (mode === 'pages' ? `${n} pages` : mode === 'percent' ? `${n}%` : `${n} min`);
   const quick = mode === 'pages' ? [10, 25, 50] : mode === 'percent' ? [5, 10, 25] : [15, 30, 60];
 
-  const after = async (pct: number) => {
-    if (pct >= 99.95) onDone();
+  const saved = ({ entry: now, undo }: Undoable, msg: string) => {
+    toast(msg, undo && (() => undo().then(onUndone)));
+    if (now && now.progress >= 99.95) onDone();
   };
   const log = async (n: number) => {
     const pct = unitsToPct(n, entry, item);
     if (pct === undefined) return;
-    await logProgress(entry.id!, pct);
-    toast(`Logged ${unitWord(n)}`);
-    after(entry.progress + pct);
+    saved(await logWithUndo(entry.id!, pct), `Logged ${unitWord(n)}`);
   };
   const setAbs = async () => {
     const n = read(value);
@@ -48,10 +48,9 @@ export function BookProgress({ entry, item, onDone }: { entry: Entry; item: Item
     if (leftMode && n > total!) { toast(`That's more than the whole book (${fmtHM(total!)})`); return; }
     const pct = unitsToPct(leftMode ? total! - n : n, entry, item);
     if (pct === undefined) return;
-    await setProgress(entry.id!, pct);
+    const r = await setWithUndo(entry.id!, pct);
     setValue('');
-    toast('Progress saved');
-    after(pct);
+    saved(r, 'Progress saved');
   };
   const saveTotal = async () => {
     const n = mode === 'time' ? parseHM(totalText) : Number(totalText);

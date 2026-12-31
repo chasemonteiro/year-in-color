@@ -25,6 +25,9 @@ const updateSW = registerSW({
   },
 });
 
+// iPhone only shows pressed styles (:active) on pages that listen for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

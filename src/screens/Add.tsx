@@ -3,7 +3,8 @@ import { addItemWithEntry } from '../lib/actions';
 import { db, today } from '../db';
 import { GENRES } from '../lib/genres';
 import { enrichScreen, searchAll, type SearchResult } from '../lib/search';
-import { Cover, Icon, Sheet, TagInput, diag, toast } from '../components/ui';
+import { Cover, Icon, TagInput, diag, toast } from '../components/ui';
+import { Sheet } from '../components/Sheet';
 import { MEDIA_TYPES, TYPE_META, isReading, type MediaType, type Status } from '../types';
 import type { Nav } from '../App';
 

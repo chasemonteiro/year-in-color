@@ -40,6 +40,8 @@ export interface Nav {
   settings: () => void;
   entry: (id: number) => void;
   finish: (id: number) => void;
+  /** Close the finish form if it's open for this entry (its last episode was logged by mistake). */
+  unfinish: (id: number) => void;
   keepsake: (info: KeepsakeInfo) => void;
   review: (year: number) => void;
   recap: (month: string) => void;
@@ -83,6 +85,7 @@ export default function App() {
     settings: () => setOverlay({ kind: 'settings' }),
     entry: (id) => setOverlay({ kind: 'entry', id }),
     finish: (id) => setOverlay({ kind: 'finish', id }),
+    unfinish: (id) => setOverlay((o) => (o?.kind === 'finish' && o.id === id ? null : o)),
     keepsake: (info) => setOverlay({ kind: 'keepsake', info }),
     review: (year) => setOverlay({ kind: 'review', year }),
     recap: (month) => setOverlay({ kind: 'recap', month }),
@@ -136,12 +139,17 @@ export default function App() {
   useEffect(() => {
     if (unseen !== undefined && !overlay) setOverlay({ kind: 'cleared', id: unseen });
   }, [unseen, overlay]);
+  // Undoing what cleared it takes the screen away again.
+  const unearned = overlay?.kind === 'cleared' && lib?.quests.find((q) => q.id === overlay.id)?.status !== 'cleared';
+  useEffect(() => {
+    if (unearned) setOverlay(null);
+  }, [unearned]);
 
   if (!lib) return null;
 
   return (
     <div className="app">
-      {tab === 'year' && <Home key={day} lib={lib} nav={nav} />}
+      {tab === 'year' && <Home key={day} lib={lib} nav={nav} covered={!!overlay} />}
       {tab === 'shelf' && <Shelf key={day} lib={lib} nav={nav} />}
       {tab === 'quests' && <Quests key={day} lib={lib} nav={nav} />}
       {tab === 'insights' && <Insights key={day} lib={lib} nav={nav} />}
