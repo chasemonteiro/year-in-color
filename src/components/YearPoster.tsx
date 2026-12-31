@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
+import { use, useLayoutEffect, useRef, type RefObject } from 'react';
 import { toISODate } from '../db';
+import { Covered } from '../lib/covered';
 import { reducedMotion } from '../lib/spring';
 import type { MediaType } from '../types';
 import { MEDIA_TYPES, TYPE_META } from '../types';
@@ -38,21 +39,27 @@ function MonthCells({ year, m, colors }: { year: number; m: number; colors: Map<
   );
 }
 
-/** `popToday`: whether the poster is in plain view, so today's square may pop. While it's covered, the pop waits. */
-export function YearPoster({ year, colors, markers = [], popToday = false }: { year: number; colors: Map<string, MediaType>; markers?: MediaType[][]; popToday?: boolean }) {
-  const root = useRef<HTMLDivElement>(null);
-  const date = toISODate(new Date());
-  const color = colors.get(date);
+/** Pops today's square when it's newly colored. While something covers the poster, the pop waits. */
+function TodayPop({ poster, date, color }: { poster: RefObject<HTMLDivElement | null>; date: string; color?: MediaType }) {
+  const covered = use(Covered);
   useLayoutEffect(() => {
-    if (!popToday || !date.startsWith(String(year))) return;
+    if (covered) return;
     const isNew = !!lastSeen && !!color && (lastSeen.date !== date || lastSeen.color !== color);
     lastSeen = { date, color };
     if (isNew && !reducedMotion()) {
-      root.current!.querySelector('[data-today]')?.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.15)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease' });
+      poster.current!.querySelector('[data-today]')?.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.15)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease' });
     }
-  }, [popToday, year, date, color]);
+  }, [poster, covered, date, color]);
+  return null;
+}
+
+/** `popToday`: let today's square pop when it's newly colored. */
+export function YearPoster({ year, colors, markers = [], popToday = false }: { year: number; colors: Map<string, MediaType>; markers?: MediaType[][]; popToday?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const date = toISODate(new Date());
   return (
     <div ref={root} className="stack" style={{ gap: 3 }} role="img" aria-label={`${colors.size} active days in ${year}`}>
+      {popToday && date.startsWith(String(year)) && <TodayPop poster={root} date={date} color={colors.get(date)} />}
       {Array.from({ length: 12 }, (_, m) => {
         return (
           <div key={m} className="row" style={{ gap: 6 }}>

@@ -12,7 +12,7 @@ import { Legend, YearPoster } from '../components/YearPoster';
 import { TYPE_META, isReading, noCounts } from '../types';
 import type { Nav } from '../App';
 
-export function Home({ lib, nav, covered }: { lib: Library; nav: Nav; covered: boolean }) {
+export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const years = yearsWithData(lib);
@@ -82,7 +82,7 @@ export function Home({ lib, nav, covered }: { lib: Library; nav: Nav; covered: b
       )}
 
       <div style={{ marginTop: 14 }}>
-        <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} popToday={!covered} />
+        <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} popToday />
       </div>
       <div style={{ marginTop: 14 }}>
         <Legend counts={counts} monthNote={markers.some((m) => m.length > 0)} />
