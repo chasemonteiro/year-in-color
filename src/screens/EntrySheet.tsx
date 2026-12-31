@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { deleteEntry, logProgress, setProgress, setReadingType, setStatus } from '../lib/actions';
+import { deleteEntry, dropWithUndo, logWithUndo, setReadingType, setStatus, setWithUndo } from '../lib/actions';
 import { db, fmtFinish, today } from '../db';
 import { isAudio, type Library } from '../lib/stats';
-import { Cover, Sheet, Stars, toast } from '../components/ui';
+import { Cover, Stars, toast } from '../components/ui';
+import { Sheet } from '../components/Sheet';
 import { TYPE_META, isReading } from '../types';
+import type { Undoable } from '../lib/undo';
 import type { Nav } from '../App';
 import { BookProgress } from '../components/BookProgress';
 
@@ -20,18 +22,24 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
   const quick = item.type === 'tv' ? [1, 2, 3] : item.type === 'game' ? [0.5, 1, 2] : [];
   const unit = item.type === 'tv' ? 'ep' : 'h';
   const total = item.length;
+  const saved = ({ entry: now, undo }: Undoable, msg: string) => {
+    toast(msg, undo && (() => undo().then(() => nav.unfinish(entryId))));
+    if (now && total && item.type !== 'game' && now.progress >= total) nav.finish(entryId);
+  };
   const log = async (n: number) => {
-    await logProgress(entry.id!, n);
-    toast(`Logged ${n} ${unit}`);
-    if (total && item.type !== 'game' && entry.progress + n >= total) nav.finish(entry.id!);
+    saved(await logWithUndo(entry.id!, n), `Logged ${n} ${unit}`);
   };
   const setAbs = async () => {
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return;
-    await setProgress(entry.id!, n);
+    const r = await setWithUndo(entry.id!, n);
     setValue('');
-    toast('Progress saved');
-    if (total && item.type !== 'game' && n >= total) nav.finish(entry.id!);
+    saved(r, 'Progress saved');
+  };
+  const drop = async () => {
+    const { undo } = await dropWithUndo(entry.id!);
+    toast(`Dropped ${item.title}`, undo);
+    nav.close();
   };
 
   // Comics logged as books before the app had comics, or found that way by search.
@@ -68,7 +76,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
         </div>
       )}
 
-      {(entry.status === 'active' || entry.status === 'want') && isReading(item.type) && <BookProgress entry={entry} item={item} onDone={() => nav.finish(entry.id!)} />}
+      {(entry.status === 'active' || entry.status === 'want') && isReading(item.type) && <BookProgress entry={entry} item={item} onDone={() => nav.finish(entry.id!)} onUndone={() => nav.unfinish(entry.id!)} />}
       {(entry.status === 'active' || entry.status === 'want') && item.type !== 'movie' && !isReading(item.type) && (
         <div className="card stack" style={{ marginTop: 16, gap: 12 }}>
           <div className="between">
@@ -97,7 +105,7 @@ export function EntrySheet({ entryId, lib, nav }: { entryId: number; lib: Librar
         {entry.status === 'done' && <button className="btn block" onClick={() => nav.finish(entry.id!)}>Edit dates, grade, tags and note</button>}
         <div className="row">
           {entry.status === 'want' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'active').then(nav.close)}>Start now</button>}
-          {entry.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'dropped').then(nav.close)}>Drop it</button>}
+          {entry.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={drop}>Drop it</button>}
           {entry.status === 'dropped' && <button className="btn" style={{ flex: 1 }} onClick={() => setStatus(entry.id!, 'active').then(nav.close)}>Pick back up</button>}
           {confirmDelete ? (
             <button className="btn" style={{ flex: 1, borderColor: 'var(--danger)', color: 'var(--danger)' }} onClick={() => Date.now() - confirmDelete > 700 && deleteEntry(entry.id!).then(nav.close)}>Really delete?</button>

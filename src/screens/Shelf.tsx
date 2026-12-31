@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { join, yearOf, type Library } from '../lib/stats';
 import { bookProgressLabel } from '../lib/bookFormat';
 import { Cover, Icon } from '../components/ui';
@@ -7,12 +7,26 @@ import type { Nav } from '../App';
 
 type Joined = ReturnType<typeof join>[number];
 
+/** How the Log was left, kept while the app is open. A new year starts fresh. */
+const fresh = () => ({ in: new Date().getFullYear(), type: 'all' as MediaType | 'all', year: new Date().getFullYear(), searching: false, q: '', scroll: 0 });
+let left = fresh();
+
 /** The Log: an Up next strip for the want list, then a month-by-month diary of finishes. */
 export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
-  const [type, setType] = useState<MediaType | 'all'>('all');
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [searching, setSearching] = useState(false);
-  const [q, setQ] = useState('');
+  const [type, setType] = useState(() => {
+    if (left.in !== new Date().getFullYear()) left = fresh();
+    return left.type;
+  });
+  const [year, setYear] = useState(left.year);
+  const [searching, setSearching] = useState(left.searching);
+  const [q, setQ] = useState(left.q);
+  const screen = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    screen.current!.scrollTop = left.scroll;
+  }, []);
+  useEffect(() => {
+    left = { ...left, type, year, searching, q };
+  }, [type, year, searching, q]);
   const all = join(lib).filter((e) => type === 'all' || e.item.type === type);
   const match = (e: Joined) => !q || (e.item.title + ' ' + (e.item.creator ?? '') + ' ' + e.item.genres.join(' ') + ' ' + e.tags.join(' ')).toLowerCase().includes(q.toLowerCase());
   const years = [...new Set([new Date().getFullYear(), ...join(lib).filter((e) => e.finishedOn).map((e) => yearOf(e.finishedOn))])].sort((a, b) => b - a);
@@ -37,14 +51,14 @@ export function Shelf({ lib, nav }: { lib: Library; nav: Nav }) {
   }
 
   return (
-    <div className="screen">
+    <div className="screen" ref={screen} onScroll={(e) => { left.scroll = e.currentTarget.scrollTop; }}>
       <div className="between">
         <h1 className="h-display" style={{ fontSize: 40 }}>Log</h1>
         <button className="btn small" onClick={() => { setSearching(!searching); setQ(''); }} aria-label={searching ? 'Close search' : 'Search'}>
           <Icon name={searching ? 'close' : 'search'} size={18} />
         </button>
       </div>
-      {searching && <input className="input" style={{ marginTop: 10 }} autoFocus placeholder="Search title, genre, tag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search log" />}
+      {searching && <input className="input" style={{ marginTop: 10 }} autoFocus={!q} placeholder="Search title, genre, tag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search log" />}
       <div className="chips scroll" style={{ marginTop: 10 }}>
         {(['all', ...MEDIA_TYPES] as const).map((t) => (
           <button key={t} className={`chip ${type === t ? 'on' : ''}`} onClick={() => setType(t)}>{t === 'all' ? 'All' : TYPE_META[t].plural}</button>

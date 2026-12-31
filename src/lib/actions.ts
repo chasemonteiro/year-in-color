@@ -1,6 +1,7 @@
 import { db, isDate, monthOf, thisMonth, today } from '../db';
 import { isReading, type Entry, type Item, type MediaType, type Status } from '../types';
-import { settleQuests } from './quests';
+import { dealQuests, settleQuests, swapQuest } from './quests';
+import { undoable } from './undo';
 
 export async function addItemWithEntry(item: Omit<Item, 'id' | 'createdAt'>, status: Status, extra: Partial<Entry> = {}) {
   const now = new Date().toISOString();
@@ -137,6 +138,17 @@ export async function setStatus(entryId: number, status: Status) {
     startedOn: entry.startedOn ?? (status === 'active' ? today() : undefined),
   });
 }
+
+/* The same changes, with a way back. */
+export const logWithUndo = (entryId: number, amount: number) => undoable(entryId, () => logProgress(entryId, amount));
+export const setWithUndo = (entryId: number, value: number) => undoable(entryId, () => setProgress(entryId, value));
+export const swapWithUndo = (questId: number) => undoable(undefined, () => swapQuest(questId));
+/** Dropping a title replaces any quest about it. Do that here, so an undo brings the quest back too. */
+export const dropWithUndo = (entryId: number) =>
+  undoable(entryId, async () => {
+    await setStatus(entryId, 'dropped');
+    await dealQuests();
+  });
 
 export async function deleteEntry(entryId: number) {
   try {

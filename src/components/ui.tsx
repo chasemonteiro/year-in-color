@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useCover } from '../hooks';
 import type { Item, MediaType } from '../types';
 import { TYPE_META } from '../types';
@@ -61,35 +60,6 @@ export function TypeDot({ type, size = 9 }: { type: MediaType; size?: number }) 
   return <span style={{ width: size, height: size, borderRadius: 2, background: TYPE_META[type].color, display: 'inline-block', flexShrink: 0 }} />;
 }
 
-export function Sheet({ onClose, children, label, dismissable = true }: { onClose: () => void; children: ReactNode; label: string; dismissable?: boolean }) {
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-  // Rendered at the top of the page: inside a scrolling screen, iPhone Safari keeps a sheet
-  // within that screen, so the tab bar covers its bottom.
-  return createPortal(
-    <div className="sheet-backdrop" onClick={dismissable ? onClose : undefined}>
-      <div className="sheet" role="dialog" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        {dismissable ? (
-          <div className="grab" />
-        ) : (
-          // Forms only close on purpose, so a stray tap (e.g. closing the date picker) can't throw away your input.
-          <div className="between" style={{ marginBottom: 6 }}>
-            <span />
-            <button type="button" className="btn small" style={{ border: 0, marginRight: -10 }} onClick={onClose}>Cancel</button>
-          </div>
-        )}
-        {children}
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
 export function Stars({ value, onChange, size = 30 }: { value?: number; onChange?: (v: number | undefined) => void; size?: number }) {
   const v = value ?? 0;
   return (
@@ -131,24 +101,50 @@ export function diag(msg: string) {
   }
 }
 
-let toastSetter: ((s: string | null) => void) | null = null;
-export function toast(msg: string) {
-  toastSetter?.(msg);
+interface Toast {
+  id: number;
+  msg: string;
+  undo?: () => Promise<void>;
+}
+let toastSetter: ((t: Toast | null) => void) | null = null;
+let toastId = 0;
+/** Show a short message. Pass `undo` to offer an Undo button, which keeps it up a little longer. */
+export function toast(msg: string, undo?: () => Promise<void>) {
+  // A new id each time, so the same words twice in a row still show as a new message.
+  toastSetter?.({ id: ++toastId, msg, undo });
+}
+export function clearToast() {
+  toastSetter?.(null);
 }
 export function Toaster() {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [t, setT] = useState<Toast | null>(null);
+  const el = useRef<HTMLDivElement>(null);
+  // Over an open sheet, show at the top so it doesn't cover the sheet's buttons.
+  useLayoutEffect(() => {
+    el.current?.classList.toggle('high', !!document.querySelector('.sheet-backdrop:not([inert])'));
+  }, [t]);
   useEffect(() => {
-    toastSetter = setMsg;
+    toastSetter = setT;
     return () => {
       toastSetter = null;
     };
   }, []);
   useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(() => setMsg(null), 2200);
-    return () => clearTimeout(t);
-  }, [msg]);
-  return msg ? <div className="toast" role="status">{msg}</div> : null;
+    if (!t) return;
+    const timer = setTimeout(() => setT(null), t.undo ? 5000 : 2200);
+    return () => clearTimeout(timer);
+  }, [t]);
+  if (!t) return null;
+  const undo = () => {
+    clearToast();
+    t.undo!().then(() => toast('Undone'), (err: Error) => toast(`Couldn't undo: ${err.message}`));
+  };
+  return (
+    <div key={t.id} ref={el} className={`toast ${t.undo ? 'has-undo' : ''}`} role="status">
+      {t.msg}
+      {t.undo && <button type="button" onClick={undo}>Undo</button>}
+    </div>
+  );
 }
 
 export function TagInput({ values, onChange, suggestions = [], placeholder }: { values: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder: string }) {

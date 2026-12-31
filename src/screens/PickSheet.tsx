@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Cover, Sheet, toast } from '../components/ui';
+import { Cover, toast } from '../components/ui';
+import { Sheet } from '../components/Sheet';
 import { setStatus } from '../lib/actions';
 import { PICK_MOODS, PICK_TIMES, rankPicks, type PickMood, type PickTime } from '../lib/pick';
 import type { Library } from '../lib/stats';

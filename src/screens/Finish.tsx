@@ -6,7 +6,8 @@ import { GENRES } from '../lib/genres';
 import { badgeName } from '../lib/quests';
 import { finishedIn, goalPace, type Library } from '../lib/stats';
 import { BadgeArt } from '../components/BadgeArt';
-import { Cover, Icon, Sheet, Stars, TagInput, diag, toast } from '../components/ui';
+import { Cover, Icon, Stars, TagInput, clearToast, diag, toast } from '../components/ui';
+import { Sheet } from '../components/Sheet';
 import { TYPE_META, isReading, type Entry, type Item } from '../types';
 import type { Nav } from '../App';
 
@@ -76,7 +77,11 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
       toast('Saved');
       nav.close();
     }
-    else nav.keepsake({ entryId });
+    else {
+      // An Undo still showing would be for progress this finish has already counted.
+      clearToast();
+      nav.keepsake({ entryId });
+    }
   };
 
   return (
