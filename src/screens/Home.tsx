@@ -8,11 +8,12 @@ import { BadgeArt } from '../components/BadgeArt';
 import { dueRecap, hasRecap, monthName } from '../lib/recap';
 import { YearPicker } from '../components/YearPicker';
 import { Cover, Flame, Icon, toast } from '../components/ui';
+import { DayScrubber } from '../components/DayScrubber';
 import { Legend, YearPoster } from '../components/YearPoster';
 import { TYPE_META, isReading, noCounts } from '../types';
 import type { Nav } from '../App';
 
-export function Home({ lib, nav, covered }: { lib: Library; nav: Nav; covered: boolean }) {
+export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const years = yearsWithData(lib);
@@ -24,6 +25,7 @@ export function Home({ lib, nav, covered }: { lib: Library; nav: Nav; covered: b
   const counts = noCounts();
   for (const e of finishedIn(lib, year)) counts[e.item.type]++;
   const markers = monthMarkers(lib, year);
+  const colors = dayColors(lib, year);
   const recap = dueRecap();
   const [backupDue, setBackupDue] = useState(false);
   useEffect(() => {
@@ -82,7 +84,9 @@ export function Home({ lib, nav, covered }: { lib: Library; nav: Nav; covered: b
       )}
 
       <div style={{ marginTop: 14 }}>
-        <YearPoster year={year} colors={dayColors(lib, year)} markers={markers} popToday={!covered} />
+        <DayScrubber key={year} lib={lib} year={year} colors={colors} onOpen={nav.entry}>
+          <YearPoster year={year} colors={colors} markers={markers} popToday />
+        </DayScrubber>
       </div>
       <div style={{ marginTop: 14 }}>
         <Legend counts={counts} monthNote={markers.some((m) => m.length > 0)} />

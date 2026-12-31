@@ -62,8 +62,37 @@ export function TypeDot({ type, size = 9 }: { type: MediaType; size?: number }) 
 
 export function Stars({ value, onChange, size = 30 }: { value?: number; onChange?: (v: number | undefined) => void; size?: number }) {
   const v = value ?? 0;
+  const slide = useRef<{ id: number; x: number; y: number; on: boolean } | null>(null);
+  const slid = useRef(false);
+  // Slide across to rate in halves. Sliding off the left end clears it. Tapping still works.
+  const slideProps = onChange && {
+    onPointerDown: (e: React.PointerEvent) => {
+      slide.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+      slid.current = false;
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const s = slide.current;
+      if (!s || s.id !== e.pointerId) return;
+      if (!s.on) {
+        const dx = Math.abs(e.clientX - s.x);
+        if (dx < 6 || dx < Math.abs(e.clientY - s.y)) return;
+        s.on = true;
+        slid.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+      const box = e.currentTarget.getBoundingClientRect();
+      const at = Math.min(5, Math.max(0, Math.ceil(((e.clientX - box.left) / box.width) * 10) / 2));
+      if (at !== v) onChange(at || undefined);
+    },
+    onPointerUp: () => { slide.current = null; },
+    onPointerCancel: () => { slide.current = null; },
+    onClickCapture: (e: React.MouseEvent) => {
+      if (slid.current) e.stopPropagation();
+      slid.current = false;
+    },
+  };
   return (
-    <div className="row" style={{ gap: 2 }} role={onChange ? undefined : 'img'} aria-label={`${v} out of 5 stars`}>
+    <div className="row" {...slideProps} style={{ gap: 2, touchAction: onChange ? 'pan-y' : undefined }} role={onChange ? undefined : 'img'} aria-label={`${v} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((n) => {
         const fill = v >= n ? 1 : v >= n - 0.5 ? 0.5 : 0;
         const star = (

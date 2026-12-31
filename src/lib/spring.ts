@@ -1,32 +1,21 @@
-/** Motion that starts from wherever things are now, at whatever speed they're already moving. */
-export interface Spring {
-  stop: () => void;
-}
-
-/** Critically damped by default, so it settles without a bounce. `response` is roughly how long it takes, in seconds. */
-export function spring({ from, to, velocity = 0, response = 0.35, damping = 1, onFrame, onDone }: { from: number; to: number; velocity?: number; response?: number; damping?: number; onFrame: (v: number) => void; onDone?: () => void }): Spring {
+/**
+ * A spring that settles without a bounce, starting from wherever things are now and however fast they're moving.
+ * `response` is roughly how long it takes, in seconds. Positions are px, speeds are px/s, times are ms.
+ */
+export function spring({ from, to, velocity = 0, response = 0.35 }: { from: number; to: number; velocity?: number; response?: number }) {
   const w = (2 * Math.PI) / response;
-  let x = from;
-  let v = velocity;
-  let last = performance.now();
-  let raf = requestAnimationFrame(function tick(t) {
-    let dt = Math.min(0.064, Math.max(0, (t - last) / 1000));
-    last = t;
-    // Small fixed steps keep it stable when frames are slow.
-    for (; dt > 0; dt -= 0.004) {
-      const h = Math.min(dt, 0.004);
-      v += (-w * w * (x - to) - 2 * damping * w * v) * h;
-      x += v * h;
-    }
-    if (Math.abs(x - to) < 0.5 && Math.abs(v) < 20) {
-      onFrame(to);
-      onDone?.();
-      return;
-    }
-    onFrame(x);
-    raf = requestAnimationFrame(tick);
-  });
-  return { stop: () => cancelAnimationFrame(raf) };
+  const a = from - to;
+  const b = velocity + w * a;
+  const at = (ms: number) => to + (a + (b * ms) / 1000) * Math.exp((-w * ms) / 1000);
+  const speed = (ms: number) => (b - w * (a + (b * ms) / 1000)) * Math.exp((-w * ms) / 1000);
+  let duration = 0;
+  while (duration < 2000 && (Math.abs(at(duration) - to) > 0.4 || Math.abs(speed(duration)) > 15)) duration += 1000 / 60;
+  /** The whole path, one position per frame, for handing to the browser as keyframes. */
+  const path = () => {
+    const n = Math.max(1, Math.round(duration / (1000 / 60)));
+    return Array.from({ length: n + 1 }, (_, i) => (i === n ? to : at((duration * i) / n)));
+  };
+  return { at, duration, path };
 }
 
 /** How much further something thrown at this speed (px/s) would coast before it stopped. */

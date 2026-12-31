@@ -90,10 +90,11 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .fab { width: 52px; height: 52px; border-radius: 999px; background: var(--ink); color: var(--bg); border: 0; display: flex; align-items: center; justify-content: center; margin-top: -24px; }
 /* Above the year in review (60), which can open one. */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 65; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
-.sheet-dim { position: absolute; inset: 0; background: rgba(24,30,86,.6); }
-.sheet { position: relative; background: var(--bg) var(--grain) 0 0 / 80px; color: var(--ink); width: 100%; max-width: 520px; max-height: 92%; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(24,30,86,.6); will-change: opacity; }
+/* will-change gives each moving part its own layer. Without it, iPhone redraws the page behind on every frame. */
+.sheet { will-change: transform; position: relative; background: var(--bg) var(--grain) 0 0 / 80px; color: var(--ink); width: 100%; max-width: 520px; max-height: 92%; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; }
 /* More paper below the edge, for when a sheet is pulled up or grows from a shorter one. */
-.sheet::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 100vh; background: inherit; }
+.sheet::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: var(--below, 120px); background: var(--bg); }
 .sheet-top { flex-shrink: 0; display: flex; justify-content: flex-end; padding: 10px 20px 0; }
 .sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(var(--safe-bottom) + 20px); }
 .sheet .grab { width: 40px; height: 5px; border-radius: 999px; background: var(--line); margin: 0 auto 12px; }
@@ -116,7 +117,13 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .toast.has-undo { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 16px; pointer-events: auto; }
 .toast.high { bottom: auto; top: calc(var(--safe-top) + 12px); animation-name: down; }
 .toast button { flex-shrink: 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--lime); font-weight: 800; }
-.star { background: none; border: 0; padding: 2px; }
+.day-card { position: absolute; z-index: 3; display: flex; flex-direction: column; background: var(--ink) var(--grain) 0 0 / 80px; color: var(--bg); border-radius: 14px; padding: 9px 12px; }
+.day-date { font-size: 13px; font-weight: 800; padding-bottom: 2px; }
+.day-none { font-size: 13px; padding: 3px 0; color: var(--blockmuted); }
+.day-card button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; text-align: left; }
+.day-title { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-what { flex-shrink: 0; font-size: 12px; color: var(--blockmuted); }
+.star { background: none; border: 0; padding: 2px; touch-action: pan-y; }
 
 /* iOS zooms into any field with text smaller than 16px, so fields stay at 16px. */
 input, select, textarea, input.chip, select.chip { font-size: 16px; }

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { convertBooksToPercent, repairDates, requestPersistence } from './db';
 import { diag } from './components/ui';
 import { useLibrary } from './hooks';
+import { Covered } from './lib/covered';
 import { Icon, Toaster, toast } from './components/ui';
-import { Home } from './screens/Home';
-import { Shelf } from './screens/Shelf';
-import { Quests } from './screens/Quests';
-import { Insights } from './screens/Insights';
+import { Home as HomeScreen } from './screens/Home';
+import { Shelf as ShelfScreen } from './screens/Shelf';
+import { Quests as QuestsScreen } from './screens/Quests';
+import { Insights as InsightsScreen } from './screens/Insights';
 import { Add } from './screens/Add';
 import { Settings } from './screens/Settings';
 import { EntrySheet } from './screens/EntrySheet';
@@ -20,6 +21,12 @@ import { dealQuests, needsDealing } from './lib/quests';
 import { dueRecap, hasRecap } from './lib/recap';
 import { getSetting, setSetting, today } from './db';
 import { FinishSheet, Keepsake, type KeepsakeInfo } from './screens/Finish';
+
+// Opening something on top doesn't change these, so they shouldn't be drawn again for it.
+const Home = memo(HomeScreen);
+const Shelf = memo(ShelfScreen);
+const Quests = memo(QuestsScreen);
+const Insights = memo(InsightsScreen);
 
 type Tab = 'year' | 'shelf' | 'quests' | 'insights';
 type Overlay =
@@ -76,7 +83,7 @@ export default function App() {
     return () => window.removeEventListener('unhandledrejection', onErr);
   }, []);
 
-  const nav: Nav = {
+  const nav = useMemo<Nav>(() => ({
     tab: (t) => {
       setOverlay(null);
       setTab(t);
@@ -91,7 +98,7 @@ export default function App() {
     recap: (month) => setOverlay({ kind: 'recap', month }),
     pick: (type) => setOverlay({ kind: 'pick', type }),
     close: () => setOverlay(null),
-  };
+  }), []);
 
   // Re-render when the date changes (the app can stay open past midnight, or across New Year).
   const [day, setDay] = useState(today());
@@ -149,7 +156,7 @@ export default function App() {
 
   return (
     <div className="app">
-      {tab === 'year' && <Home key={day} lib={lib} nav={nav} covered={!!overlay} />}
+      {tab === 'year' && <Covered value={!!overlay}><Home key={day} lib={lib} nav={nav} /></Covered>}
       {tab === 'shelf' && <Shelf key={day} lib={lib} nav={nav} />}
       {tab === 'quests' && <Quests key={day} lib={lib} nav={nav} />}
       {tab === 'insights' && <Insights key={day} lib={lib} nav={nav} />}
