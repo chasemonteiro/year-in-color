@@ -133,7 +133,7 @@ function FinishForm({ entry, item, lib, nav }: { entry: Entry; item: Item; lib: 
         </div>
         {dateError && <p role="alert" style={{ margin: 0, color: 'var(--danger)', fontSize: 13, fontWeight: 600 }}>{dateError}</p>}
         <div className="between">
-          <span style={{ fontWeight: 600 }}>Grade</span>
+          <span style={{ fontWeight: 600 }}>Grade{rating ? <span className="muted" style={{ marginLeft: 8, fontVariantNumeric: 'tabular-nums' }}>{rating}</span> : null}</span>
           <Stars value={rating} onChange={setRating} />
         </div>
         <label className="field">

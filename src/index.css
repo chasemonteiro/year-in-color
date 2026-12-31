@@ -117,7 +117,13 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .toast.has-undo { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 16px; pointer-events: auto; }
 .toast.high { bottom: auto; top: calc(var(--safe-top) + 12px); animation-name: down; }
 .toast button { flex-shrink: 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--lime); font-weight: 800; }
-.star { background: none; border: 0; padding: 2px; }
+.day-card { position: absolute; z-index: 3; display: flex; flex-direction: column; background: var(--ink) var(--grain) 0 0 / 80px; color: var(--bg); border-radius: 14px; padding: 9px 12px; }
+.day-date { font-size: 13px; font-weight: 800; padding-bottom: 2px; }
+.day-none { font-size: 13px; padding: 3px 0; color: var(--blockmuted); }
+.day-card button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; text-align: left; }
+.day-title { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-what { flex-shrink: 0; font-size: 12px; color: var(--blockmuted); }
+.star { background: none; border: 0; padding: 2px; touch-action: pan-y; }
 
 /* iOS zooms into any field with text smaller than 16px, so fields stay at 16px. */
 input, select, textarea, input.chip, select.chip { font-size: 16px; }

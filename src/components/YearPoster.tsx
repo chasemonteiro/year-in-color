@@ -15,7 +15,7 @@ function MonthCells({ year, m, colors }: { year: number; m: number; colors: Map<
   const todayStr = toISODate(new Date());
   const days = new Date(year, m + 1, 0).getDate();
   return (
-    <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(31, minmax(0, 1fr))', gap: 2 }}>
+    <div data-month={m + 1} style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(31, minmax(0, 1fr))', gap: 2 }}>
       {Array.from({ length: 31 }, (_, d) => {
         if (d >= days) return <span key={d} />;
         const date = `${year}-${String(m + 1).padStart(2, '0')}-${String(d + 1).padStart(2, '0')}`;
