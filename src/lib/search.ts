@@ -169,8 +169,11 @@ export async function searchComics(raw: string): Promise<SearchResult[]> {
   // Volumes of one series sit together in order, placed by the best of them.
   const groups = new Map<string, { doc: OLDoc; score: number; listings: number; volume: number }[]>();
   for (const [key, p] of printings) {
-    const volume = volumeOf(comicTitle(p.doc));
-    const group = volume === undefined || wanted !== undefined ? key : key.slice(0, key.lastIndexOf('|'));
+    const title = comicTitle(p.doc);
+    const volume = volumeOf(title);
+    // "Monstress, Vol. 2: The Blood" goes by what's before the number, by writer, since runs restart
+    // at 1, and by kind, so "Vol. 2" and "Compendium Two" aren't side by side.
+    const group = volume === undefined || wanted !== undefined ? key : `${plain(title.split(VOLUME)[0]).replace(/^the /, '')}|${plain(p.doc.author_name?.[0] ?? '').split(' ').at(-1)}|${title.match(VOLUME)![0][0].toLowerCase()}`;
     groups.set(group, [...(groups.get(group) ?? []), { ...p, volume: volume ?? 0 }]);
   }
   // A series printed over and over is likelier to be the one you mean.
