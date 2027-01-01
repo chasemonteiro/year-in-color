@@ -25,6 +25,7 @@ interface OLDoc {
   first_publish_year?: number;
   number_of_pages_median?: number;
   cover_i?: number;
+  language?: string[];
   subject?: string[];
   editions?: { docs?: { title?: string; subtitle?: string }[] };
 }
@@ -61,49 +62,133 @@ function comicTitle(d: OLDoc) {
 }
 
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const toNumber = (w: string) => (/^\d+$/.test(w) ? Number(w) : NUMBERS.indexOf(w.toLowerCase()));
+const VOLUME = new RegExp(`\\b(?:vol(?:ume)?\\.?|book|compendium|tome|part)\\s*(\\d+|${NUMBERS.slice(1).join('|')})\\b(?!\\s*[-–&]\\s*\\d)`, 'i');
+const volumeOf = (title: string) => {
+  const m = title.match(VOLUME);
+  return m ? toNumber(m[1]) : undefined;
+};
 
-/** "saga vol 2" as the series and a test for that number, written either way. */
-function volumeQuery(q: string) {
-  const m = q.match(/^(.+?)[\s,:]+(?:vol(?:ume)?\.?|book|#)\s*(\w+)$/i);
-  if (!m) return undefined;
-  const n = /^\d+$/.test(m[2]) ? Number(m[2]) : NUMBERS.indexOf(m[2].toLowerCase());
-  if (n < 1) return undefined;
-  const number = new RegExp(`\\b(0*${n}${NUMBERS[n] ? `|${NUMBERS[n]}` : ''})\\b`, 'i');
-  const series = m[1].toLowerCase();
-  return { series, matches: (title: string) => title.toLowerCase().startsWith(series) && number.test(title.slice(series.length)) };
+/** The big collected editions, which one series can have hundreds of smaller books around. */
+const COLLECTED = ['omnibus', 'compendium', 'deluxe', 'absolute', 'complete', 'library', 'epic'];
+const isBig = (title: string) => /omnibus|compendium/i.test(title);
+/** Words people add that aren't in the listing. */
+const FILLER = new Set(['the', 'a', 'an', 'of', 'and', 'by', 'in', 'on', 'for', 'run', 'comic', 'comics', 'series', 'vol', 'volume', 'book']);
+const SPELLINGS: [RegExp, string][] = [[/\bx ?men\b/gi, 'x-men'], [/\bspider ?man\b/gi, 'spider-man'], [/\bbat man\b/gi, 'batman'], [/['’]s\b/g, '']];
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+async function openLibrary(q: string, limit = 20): Promise<OLDoc[]> {
+  const fields = 'key,title,subtitle,author_name,first_publish_year,number_of_pages_median,cover_i,language,edition_count,subject,editions,editions.title,editions.subtitle';
+  return (await getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${fields}`)).docs ?? [];
 }
 
-async function openLibrary(q: string): Promise<OLDoc[]> {
-  const fields = 'key,title,subtitle,author_name,first_publish_year,number_of_pages_median,cover_i,subject,editions,editions.title,editions.subtitle';
-  return (await getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=20&fields=${fields}`)).docs ?? [];
+function toResult(d: OLDoc, type: 'book' | 'comic'): SearchResult {
+  return {
+    type,
+    title: type === 'comic' ? comicTitle(d) : d.title,
+    creator: d.author_name?.[0],
+    year: d.first_publish_year,
+    length: d.number_of_pages_median,
+    coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : undefined,
+    genres: normalizeGenres(d.subject ?? []),
+    source: 'openlibrary',
+    externalId: `ol:${d.key}`,
+    meta: [d.author_name?.[0], d.first_publish_year, d.number_of_pages_median && `${d.number_of_pages_median} pages`].filter(Boolean).join(' · '),
+  };
 }
 
-/** Open Library has books and collected comics together. `as` says which you're after; without it, the subjects decide. */
-export async function searchBooks(q: string, as?: 'book' | 'comic'): Promise<SearchResult[]> {
-  const volume = as === 'comic' ? volumeQuery(q) : undefined;
-  const [found, series] = await Promise.all([openLibrary(q), volume ? openLibrary(`${volume.series} subject:(comic OR comics OR graphic)`).catch(() => []) : []]);
-  let docs = [...new Map([...found, ...series].map((d) => [d.key, d])).values()];
+/** Open Library has books and collected comics together, so the subjects decide which each one is. */
+export async function searchBooks(q: string, as?: 'book'): Promise<SearchResult[]> {
+  const docs = await openLibrary(q);
   const comics = comicKeys(docs);
-  if (as === 'comic') {
-    // Not every comic is labeled as one, so the rest still follow the ones that are.
-    const rank = (d: OLDoc) => (volume?.matches(comicTitle(d)) ? 2 : 0) + (comics.has(d.key) ? 1 : 0);
-    docs = docs.sort((a, b) => rank(b) - rank(a));
+  return docs.slice(0, 8).map((d) => toResult(d, as ?? (comics.has(d.key) ? 'comic' : 'book')));
+}
+
+/**
+ * Collected comics. Open Library's plain search wants a name and a title to sit in the same field, so
+ * "claremont x-men" misses books called "Uncanny X-Men Omnibus" that are by Claremont. This looks for each
+ * word in either place, and asks separately for the omnibuses so smaller books don't crowd them out.
+ */
+export async function searchComics(raw: string): Promise<SearchResult[]> {
+  const q = SPELLINGS.reduce((s, [re, to]) => s.replace(re, to), raw).trim();
+  const wanted = volumeOf(q) ?? (/\s#?\d{1,2}$/.test(q) ? Number(q.match(/\d+$/)![0]) : undefined);
+  const name = (wanted === undefined ? q : q.replace(VOLUME, (m) => (/compendium/i.test(m) ? 'compendium' : ' ')).replace(/\s#?\d{1,2}$/, ' ')).trim();
+  const tokens = name.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}-]/gu, '').replace(/^-+|-+$/g, '')).filter(Boolean);
+  const words = tokens.filter((w) => !FILLER.has(w.toLowerCase()));
+  const anywhere = (words.length ? words : tokens).map((w) => `(title:${w} OR subtitle:${w} OR author:${w})`).join(' ');
+  const attempts = await Promise.allSettled([
+    openLibrary(q),
+    ...(anywhere ? [openLibrary(anywhere, 60), openLibrary(`${anywhere} title:(${COLLECTED.join(' OR ')})`, 60)] : []),
+  ]);
+  const found = attempts.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  if (!found.length) throw (attempts[0] as PromiseRejectedResult).reason;
+  const docs = [...new Map(found.flat().map((d) => [d.key, d])).values()];
+  const comics = comicKeys(docs);
+
+  // How well each one fits. Ties keep Open Library's order.
+  const terms = words.map(plain);
+  const score = (d: OLDoc) => {
+    const title = comicTitle(d);
+    const text = ` ${plain(title)} ${plain((d.author_name ?? []).join(' '))} `;
+    return (
+      (terms.every((t) => text.includes(t)) ? 8 : 0) +
+      (wanted !== undefined && volumeOf(title) === wanted ? 6 : 0) +
+      (isBig(title) ? 3 : 0) +
+      (plain(title).replace(/^the /, '').startsWith(plain(name).replace(/^the /, '')) ? 3 : 0) +
+      (comics.has(d.key) ? 4 : d.subject?.length ? -3 : 0) +
+      (d.language && !d.language.includes('eng') ? -6 : 0) +
+      // Single issues
+      (/#\d/.test(title) ? -6 : 0)
+    );
+  };
+
+  // Reprints are listed separately. Keep the most complete one, and fill its gaps from the others.
+  const printings = new Map<string, { doc: OLDoc; score: number; listings: number }>();
+  for (const d of docs) {
+    const title = comicTitle(d);
+    const volume = volumeOf(title);
+    const series = plain(title.replace(VOLUME, (m) => (/compendium/i.test(m) ? 'compendium' : ' ')).replace(/[[(].*?[\])]|\b(hc|tpb?|hardcover)\b/gi, ' ')).replace(/^the /, '');
+    // Without a volume number, a shared title isn't enough: "Batman" is many different books.
+    const key = volume === undefined ? d.key : `${series}|${volume}`;
+    const had = printings.get(key);
+    const s = score(d);
+    if (!had) {
+      printings.set(key, { doc: d, score: s, listings: 1 });
+      continue;
+    }
+    const full = (x: OLDoc) => (x.cover_i ? 2 : 0) + (x.number_of_pages_median ? 1 : 0);
+    const [best, other] = full(d) > full(had.doc) ? [d, had.doc] : [had.doc, d];
+    printings.set(key, {
+      doc: { ...best, cover_i: best.cover_i ?? other.cover_i, number_of_pages_median: best.number_of_pages_median ?? other.number_of_pages_median, subject: best.subject ?? other.subject },
+      score: Math.max(had.score, s),
+      listings: had.listings + 1,
+    });
   }
-  return docs.slice(0, 8).map((d): SearchResult => {
-    const type = as ?? (comics.has(d.key) ? 'comic' : 'book');
-    return {
-      type,
-      title: type === 'comic' ? comicTitle(d) : d.title,
-      creator: d.author_name?.[0],
-      year: d.first_publish_year,
-      length: d.number_of_pages_median,
-      coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : undefined,
-      genres: normalizeGenres(d.subject ?? []),
-      source: 'openlibrary',
-      externalId: `ol:${d.key}`,
-      meta: [d.author_name?.[0], d.first_publish_year, d.number_of_pages_median && `${d.number_of_pages_median} pages`].filter(Boolean).join(' · '),
-    };
-  });
+
+  // Volumes of one series sit together in order, placed by the best of them.
+  const groups = new Map<string, { doc: OLDoc; score: number; listings: number; volume: number }[]>();
+  for (const [key, p] of printings) {
+    const volume = volumeOf(comicTitle(p.doc));
+    const group = volume === undefined || wanted !== undefined ? key : key.slice(0, key.lastIndexOf('|'));
+    groups.set(group, [...(groups.get(group) ?? []), { ...p, volume: volume ?? 0 }]);
+  }
+  // A series printed over and over is likelier to be the one you mean.
+  const best = (g: { score: number; listings: number }[]) => Math.max(...g.map((p) => p.score)) + Math.min(2, g.reduce((n, p) => n + p.listings, 0) / 5);
+  return [...groups.values()]
+    .sort((x, y) => best(y) - best(x))
+    .flatMap((g) => g.sort((x, y) => x.volume - y.volume))
+    .map((p) => toResult(p.doc, 'comic'));
+}
+
+/** For "All": plain book results, with a proper comic search alongside when comics turn up. */
+async function searchReading(q: string): Promise<SearchResult[][]> {
+  const found = await searchBooks(q);
+  if (!found.some((r) => r.type === 'comic')) return [found];
+  const comics = await searchComics(q).catch(() => found.filter((r) => r.type === 'comic'));
+  const books = found.filter((r) => r.type === 'book');
+  const isBook = new Set(books.map((r) => r.externalId));
+  return [comics.filter((r) => !isBook.has(r.externalId)), books];
 }
 
 export async function searchScreen(q: string, kind: 'movie' | 'tv' | 'multi'): Promise<SearchResult[]> {
@@ -172,15 +257,16 @@ export async function searchAll(q: string, type: MediaType | 'all'): Promise<{ r
       if (e.message.startsWith('NO_KEY')) missingKeys.push(e.message.slice(7));
       return [];
     });
-  if (type === 'all') jobs.push(wrap(searchBooks(q)));
-  if (type === 'book' || type === 'comic') jobs.push(wrap(searchBooks(q, type)));
+  const reading = type === 'all' ? searchReading(q).catch(() => []) : undefined;
+  if (type === 'book') jobs.push(wrap(searchBooks(q, type)));
+  if (type === 'comic') jobs.push(wrap(searchComics(q)));
   if (type === 'all') jobs.push(wrap(searchScreen(q, 'multi')));
   if (type === 'movie') jobs.push(wrap(searchScreen(q, 'movie')));
   if (type === 'tv') jobs.push(wrap(searchScreen(q, 'tv')));
   if (type === 'all' || type === 'game') jobs.push(wrap(searchGames(q)));
-  const lists = await Promise.all(jobs);
+  const lists = [...((await reading) ?? []), ...(await Promise.all(jobs))];
   // interleave so every type shows near the top
   const results: SearchResult[] = [];
-  for (let i = 0; i < 8; i++) for (const l of lists) if (l[i]) results.push(l[i]);
+  for (let i = 0; i < (type === 'comic' ? 60 : 8); i++) for (const l of lists) if (l[i]) results.push(l[i]);
   return { results, missingKeys };
 }

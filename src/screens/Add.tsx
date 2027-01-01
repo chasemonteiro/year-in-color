@@ -16,6 +16,9 @@ const STATUS_LABEL: Record<MediaType, Record<'want' | 'active' | 'done', string>
   game: { want: 'Want to play', active: 'Playing', done: 'Finished' },
 };
 
+/** How many results to show before "Show more". */
+const PAGE = 15;
+
 export function Add({ nav }: { nav: Nav }) {
   const [q, setQ] = useState('');
   const [type, setType] = useState<MediaType | 'all'>('all');
@@ -25,6 +28,7 @@ export function Add({ nav }: { nav: Nav }) {
   const [error, setError] = useState('');
   const [picked, setPicked] = useState<SearchResult | null>(null);
   const [manual, setManual] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -41,6 +45,7 @@ export function Add({ nav }: { nav: Nav }) {
         const r = await searchAll(q.trim(), type);
         if (id === seq.current) {
           setResults(r.results);
+          setShown(PAGE);
           setMissing(r.missingKeys);
         }
       } catch {
@@ -61,7 +66,7 @@ export function Add({ nav }: { nav: Nav }) {
         </div>
         <div className="row card" style={{ marginTop: 12, padding: '0 12px', border: '1px solid var(--line)' }}>
           <Icon name="search" size={18} />
-          <input autoFocus aria-label="Search" placeholder="Search by title" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 0, outline: 0, flex: 1, height: 48, fontSize: 16, background: 'transparent' }} />
+          <input autoFocus aria-label="Search" placeholder="Title, author or series" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 0, outline: 0, flex: 1, height: 48, fontSize: 16, background: 'transparent' }} />
         </div>
         <div className="chips scroll" style={{ marginTop: 10 }}>
           {(['all', ...MEDIA_TYPES] as const).map((t) => (
@@ -82,7 +87,7 @@ export function Add({ nav }: { nav: Nav }) {
         {loading && <p className="muted" style={{ fontSize: 13 }}>Searching…</p>}
 
         <div className="stack" style={{ marginTop: 12 }}>
-          {results.map((r) => (
+          {results.slice(0, type === 'all' ? undefined : shown).map((r) => (
             <button key={r.externalId} className="list-item" onClick={() => setPicked(r)}>
               <Cover item={{ ...r, createdAt: '' }} w={40} h={58} />
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
@@ -93,6 +98,7 @@ export function Add({ nav }: { nav: Nav }) {
               <Icon name="plus" size={20} />
             </button>
           ))}
+          {type !== 'all' && results.length > shown && <button className="btn block" onClick={() => setShown(shown + PAGE)}>Show more</button>}
         </div>
 
         <div className="between" style={{ marginTop: 14, padding: '12px 14px', border: '1.5px dashed var(--ink)', borderRadius: 14 }}>
