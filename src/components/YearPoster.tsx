@@ -10,8 +10,11 @@ const L = 'JFMAMJJASOND';
 /** Today's square as it last appeared, so it pops when it's colored in and not on every visit. */
 let lastSeen: { date: string; color?: MediaType } | undefined;
 
+/** The outline on a day you finished something. */
+const FINISHED = '0 0 0 1px var(--ink)';
+
 /** One month of day squares: a row of the poster. */
-function MonthCells({ year, m, colors }: { year: number; m: number; colors: Map<string, MediaType> }) {
+function MonthCells({ year, m, colors, finishes }: { year: number; m: number; colors: Map<string, MediaType>; finishes: Set<string> }) {
   const todayStr = toISODate(new Date());
   const days = new Date(year, m + 1, 0).getDate();
   return (
@@ -26,11 +29,16 @@ function MonthCells({ year, m, colors }: { year: number; m: number; colors: Map<
           <span
             key={d}
             data-today={isToday || undefined}
+            data-finish={finishes.has(date) || undefined}
             style={{
               aspectRatio: '1 / 1',
               borderRadius: 2,
               background: t ? TYPE_META[t].color : isToday ? 'var(--card)' : future ? 'var(--cell-future)' : 'var(--cell)',
+              boxShadow: [finishes.has(date) && FINISHED, isToday && '0 0 0 2.5px var(--bg)'].filter(Boolean).join(', ') || undefined,
+              // Today's ring stands off from the square, so it doesn't read as a finish.
               outline: isToday ? '1.5px solid var(--ink)' : undefined,
+              outlineOffset: isToday ? 2 : undefined,
+              position: isToday ? 'relative' : undefined,
             }}
           />
         );
@@ -54,17 +62,17 @@ function TodayPop({ poster, date, color }: { poster: RefObject<HTMLDivElement | 
 }
 
 /** `popToday`: let today's square pop when it's newly colored. */
-export function YearPoster({ year, colors, markers = [], popToday = false }: { year: number; colors: Map<string, MediaType>; markers?: MediaType[][]; popToday?: boolean }) {
+export function YearPoster({ year, colors, finishes, markers = [], popToday = false }: { year: number; colors: Map<string, MediaType>; finishes: Set<string>; markers?: MediaType[][]; popToday?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const date = toISODate(new Date());
   return (
-    <div ref={root} className="stack" style={{ gap: 3 }} role="img" aria-label={`${colors.size} active days in ${year}`}>
+    <div ref={root} className="stack" style={{ gap: 3 }} role="img" aria-label={`${colors.size} active days in ${year}, ${finishes.size} with something finished`}>
       {popToday && date.startsWith(String(year)) && <TodayPop poster={root} date={date} color={colors.get(date)} />}
       {Array.from({ length: 12 }, (_, m) => {
         return (
           <div key={m} className="row" style={{ gap: 6 }}>
             <span style={{ width: 12, fontSize: 10, fontWeight: 600, color: 'var(--muted)' }}>{L[m]}</span>
-            <MonthCells year={year} m={m} colors={colors} />
+            <MonthCells year={year} m={m} colors={colors} finishes={finishes} />
             {/* Finished that month, exact day unknown */}
             <span style={{ width: 22, display: 'flex', gap: 2, alignItems: 'center', flexShrink: 0 }} aria-label={markers[m]?.length ? `${markers[m].length} finished in this month, day unknown` : undefined}>
               {(markers[m] ?? []).slice(0, (markers[m]?.length ?? 0) > 2 ? 1 : 2).map((t, i) => (
@@ -82,7 +90,7 @@ export function YearPoster({ year, colors, markers = [], popToday = false }: { y
 const NOUN: Record<MediaType, [string, string]> = { book: ['book', 'books'], comic: ['comic', 'comics'], tv: ['season', 'seasons'], movie: ['movie', 'movies'], game: ['game', 'games'] };
 
 /** The color key, with how many of each you finished. */
-export function Legend({ counts, monthNote }: { counts: Record<MediaType, number>; monthNote?: boolean }) {
+export function Legend({ counts, finishNote, monthNote }: { counts: Record<MediaType, number>; finishNote?: boolean; monthNote?: boolean }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="between">
@@ -96,6 +104,12 @@ export function Legend({ counts, monthNote }: { counts: Record<MediaType, number
           </div>
         ))}
       </div>
+      {finishNote && (
+        <span className="row muted" style={{ gap: 5, fontSize: 12 }}>
+          <span style={{ width: 9, height: 9, borderRadius: 2, boxShadow: FINISHED }} />
+          finished something that day
+        </span>
+      )}
       {monthNote && (
         <span className="row muted" style={{ gap: 5, fontSize: 12 }}>
           <span style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--muted)' }} />
