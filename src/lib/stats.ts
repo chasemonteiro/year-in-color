@@ -82,6 +82,11 @@ export function dayColors(lib: Library, year: number): Map<string, MediaType> {
   return out;
 }
 
+/** The days something was finished, for the outlines on the poster. */
+export function finishDays(lib: Library, year: number): Set<string> {
+  return new Set(lib.events.filter((e) => e.kind === 'finish' && !e.approx && yearOf(e.date) === year).map((e) => e.date));
+}
+
 /** Things finished with only a month known, per month (0-11), for markers on the poster. */
 export function monthMarkers(lib: Library, year: number): MediaType[][] {
   const out: MediaType[][] = Array.from({ length: 12 }, () => []);

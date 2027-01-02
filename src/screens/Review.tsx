@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayColors, hasTime, monthMarkers, yearReview, type Library } from '../lib/stats';
+import { dayColors, finishDays, hasTime, monthMarkers, yearReview, type Library } from '../lib/stats';
 import { BadgeList, Big, Line, PickRow, Story, TimeSpent, type Slide } from '../components/Story';
 import { badgesIn } from '../lib/quests';
 import { YearPoster } from '../components/YearPoster';
@@ -157,7 +157,7 @@ function buildSlides(lib: Library, r: ReturnType<typeof yearReview>, onCustomGoa
       <>
         <h2 className="h-display offset">Your {r.year},<br />in color.</h2>
         <div style={{ marginTop: 16 }}>
-          <YearPoster year={r.year} colors={dayColors(lib, r.year)} markers={monthMarkers(lib, r.year)} />
+          <YearPoster year={r.year} colors={dayColors(lib, r.year)} finishes={finishDays(lib, r.year)} markers={monthMarkers(lib, r.year)} />
         </div>
         <Line>{n(r.total)} finished. {r.year + 1}'s poster is blank and waiting.</Line>
       </>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getSetting, setSetting } from '../db';
 import { logWithUndo } from '../lib/actions';
 import { bookProgressLabel } from '../lib/bookFormat';
-import { dayColors, monthMarkers, finishedIn, join, streak, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
+import { dayColors, finishDays, monthMarkers, finishedIn, join, streak, yearsWithData, reviewAvailable, type Library } from '../lib/stats';
 import { earnedBadges } from '../lib/quests';
 import { BadgeArt } from '../components/BadgeArt';
 import { dueRecap, hasRecap, monthName } from '../lib/recap';
@@ -26,6 +26,7 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
   for (const e of finishedIn(lib, year)) counts[e.item.type]++;
   const markers = monthMarkers(lib, year);
   const colors = dayColors(lib, year);
+  const finishes = finishDays(lib, year);
   const recap = dueRecap();
   const [backupDue, setBackupDue] = useState(false);
   useEffect(() => {
@@ -85,11 +86,11 @@ export function Home({ lib, nav }: { lib: Library; nav: Nav }) {
 
       <div style={{ marginTop: 14 }}>
         <DayScrubber key={year} lib={lib} year={year} colors={colors} onOpen={nav.entry}>
-          <YearPoster year={year} colors={colors} markers={markers} popToday />
+          <YearPoster year={year} colors={colors} finishes={finishes} markers={markers} popToday />
         </DayScrubber>
       </div>
       <div style={{ marginTop: 14 }}>
-        <Legend counts={counts} monthNote={markers.some((m) => m.length > 0)} />
+        <Legend counts={counts} finishNote={finishes.size > 0} monthNote={markers.some((m) => m.length > 0)} />
       </div>
 
       {backupDue && (
